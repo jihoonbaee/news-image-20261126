@@ -1,521 +1,847 @@
-# Renderer for news-image-20261126 v1 (draft). Draws a 1024x1024 newspaper front page.
-# Layout follows the proven news-image structure (masthead, three leads, grid,
-# map, also-list, date check) with all artwork and copy made for 26 Nov 2026.
-import math
-import os
-import random
-from collections import Counter
+# Painter for news-image-20261126 v2 (refresh). Draws a 1024x1024 newspaper
+# front page. The page follows the usual news-image shape (masthead, three
+# leads, a grid of ten, a map, an also-list, a date check) with every picture
+# and every line of copy drawn for 26 Nov 2026.
+import math as maths
 
-from PIL import Image, ImageDraw, ImageFont
+from collections import Counter as _Tally
+from os import environ as _env
+from random import Random as _Seeded
 
-from content import (LEADS, GRID, ALSO, NUMBERS, TIMELINE, DATE_CHECK,
-                     REGION_COLORS, BADGES, PINS)
+from PIL import Image as _Canvas
+from PIL import ImageDraw as _Pen
+from PIL import ImageFont as _Type
 
-PAGE_W, PAGE_H = 1024, 1024
-EDGE = 18
-PAPER = (247, 242, 231)
-INK = (26, 26, 26)
-RED = (178, 34, 34)
-NAVY = (31, 58, 95)
-GREY = (110, 110, 105)
-RULE = (205, 198, 184)
+from content import (
+    TOP_STORIES,
+    GRID_STORIES,
+    ALSO_STORIES,
+    DAY_NUMBERS,
+    DAY_TIMELINE,
+    DATE_CHECK_BOX,
+    REGION_PAINT,
+    BADGE_STYLE,
+    MAP_PINS,
+)
 
-DJ = "/usr/share/fonts/truetype/dejavu"
-LB = "/usr/share/fonts/truetype/liberation"
+SHEET_W, SHEET_H = 1024, 1024
+MARGIN = 18
+PAPER_TONE = (247, 242, 231)
+INK_TONE = (26, 26, 26)
+RED_TONE = (178, 34, 34)
+NAVY_TONE = (31, 58, 95)
+GREY_TONE = (110, 110, 105)
+RULE_TONE = (205, 198, 184)
 
-
-def load_font(path, size):
-    return ImageFont.truetype(path, size)
-
-
-F_SERIF = f"{DJ}/DejaVuSerif-Bold.ttf"
-F_SERIF_R = f"{DJ}/DejaVuSerif.ttf"
-F_SANS = f"{DJ}/DejaVuSans.ttf"
-F_SANS_B = f"{DJ}/DejaVuSans-Bold.ttf"
-F_SANS_I = f"{LB}/LiberationSans-Italic.ttf"
-F_SANS_BI = f"{LB}/LiberationSans-BoldItalic.ttf"
-
-
-def fit_lines(d, text, f, max_w):
-    """Greedy word wrap; returns the lines that fit inside max_w."""
-    out, cur = [], ""
-    for word in text.split(" "):
-        trial = (cur + " " + word).strip()
-        if d.textlength(trial, font=f) <= max_w:
-            cur = trial
-        else:
-            if cur:
-                out.append(cur)
-            cur = word
-    if cur:
-        out.append(cur)
-    return out
+DEJAVU_DIR = "/usr/share/fonts/truetype/dejavu"
+LIBER_DIR = "/usr/share/fonts/truetype/liberation"
 
 
-def badge(d, x, y, key, size=9):
-    label, bg, fg = BADGES[key]
-    f = load_font(F_SANS_B, size)
-    tw = d.textlength(label, font=f)
-    bw, bh = int(tw) + 8, size + 6
-    d.rounded_rectangle([x, y, x + bw, y + bh], radius=2, fill=bg)
-    d.text((x + 4, y + 3), label, font=f, fill=fg)
-    return bw
+def fetch_font(path, size):
+    return _Type.truetype(path, size)
 
 
-def blit(img, painter, x, y, w, h):
-    """Paint a scene on a temp image so nothing spills past its box."""
-    tmp = Image.new("RGB", (int(w), int(h)), PAPER)
-    td = ImageDraw.Draw(tmp)
-    painter(td, 0, 0, int(w), int(h))
-    img.paste(tmp, (int(x), int(y)))
+SERIF_BOLD = DEJAVU_DIR + "/DejaVuSerif-Bold.ttf"
+SERIF_PLAIN = DEJAVU_DIR + "/DejaVuSerif.ttf"
+SANS_PLAIN = DEJAVU_DIR + "/DejaVuSans.ttf"
+SANS_BOLD = DEJAVU_DIR + "/DejaVuSans-Bold.ttf"
+SANS_ITALIC = LIBER_DIR + "/LiberationSans-Italic.ttf"
+SANS_BOLDITALIC = LIBER_DIR + "/LiberationSans-BoldItalic.ttf"
 
 
-# ---------------- lead artwork (about 320 x 64) ----------------
-
-def paint_strike(d, x, y, w, h):
-    """Night sky over Kyiv: missile trails and a burst over the Left Bank."""
-    d.rectangle([x, y, x + w, y + h], fill=(13, 27, 42))
-    rng = random.Random(26)
-    for _ in range(20):
-        sx, sy = x + rng.randint(4, w - 4), y + rng.randint(4, h - 4)
-        d.ellipse([sx, sy, sx + 2, sy + 2], fill=(255, 255, 255))
-    # missile trails, bright heads at the lower end
-    for (x1, y1, x2, y2) in [(x + 60, y + 6, x + 40, y + 40),
-                             (x + 130, y + 4, x + 112, y + 36),
-                             (x + 200, y + 10, x + 186, y + 38)]:
-        d.line([(x1, y1), (x2, y2)], fill=(255, 235, 59), width=2)
-        d.ellipse([x2 - 3, y2 - 3, x2 + 3, y2 + 3], fill=(255, 255, 255))
-    # explosion burst, bottom left
-    pts = []
-    for i in range(12):
-        ang = i * math.pi / 6
-        r = 18 if i % 2 == 0 else 8
-        pts.append((x + 52 + r * math.cos(ang), y + h - 14 + r * math.sin(ang)))
-    d.polygon(pts, fill=(255, 152, 0))
-    d.ellipse([x + 46, y + h - 20, x + 58, y + h - 8], fill=(255, 235, 59))
-    # "7 HURT" tag, top right
-    tag = "7 HURT"
-    f = load_font(F_SANS_B, 12)
-    tw = d.textlength(tag, font=f)
-    d.rounded_rectangle([x + w - tw - 18, y + 6, x + w - 8, y + 28], radius=3, fill=(178, 34, 34))
-    d.text((x + w - tw - 13, y + 10), tag, font=f, fill=(255, 255, 255))
+def wrap_text(pen, text, face, limit):
+    """Greedy word wrap; returns the lines that fit inside limit."""
+    lines = []
+    current = ""
+    words = text.split(" ")
+    for word in words:
+        candidate = (current + " " + word).strip()
+        if pen.textlength(candidate, font=face) <= limit:
+            current = candidate
+            continue
+        if current:
+            lines.append(current)
+        current = word
+    if current:
+        lines.append(current)
+    return lines
 
 
-def paint_summit(d, x, y, w, h):
-    """EU blue, a ring of twelve stars, and the budget figure."""
-    d.rectangle([x, y, x + w, y + h], fill=(0, 51, 153))
-    cx, cy, r = x + w - 52, y + h // 2, 24
-    for i in range(12):
-        ang = -math.pi / 2 + i * math.pi / 6
-        sx, sy = cx + r * math.cos(ang), cy + r * math.sin(ang)
-        d.ellipse([sx - 3, sy - 3, sx + 3, sy + 3], fill=(255, 235, 59))
-    d.text((x + 14, y + 10), "€1.6tn", font=load_font(F_SANS_B, 30), fill=(255, 255, 255))
-    d.text((x + 14, y + 44), "budget 2028–34", font=load_font(F_SANS, 11), fill=(255, 235, 59))
+def draw_badge(pen, x, y, key, size=9):
+    word, back, fore = BADGE_STYLE[key]
+    face = fetch_font(SANS_BOLD, size)
+    span = pen.textlength(word, font=face)
+    pw, ph = int(span) + 8, size + 6
+    pen.rounded_rectangle([x, y, x + pw, y + ph], radius=2, fill=back)
+    pen.text((x + 4, y + 3), word, font=face, fill=fore)
+    return pw
 
 
-def paint_rebound(d, x, y, w, h):
-    """Three markets rising after the sell-off: Taiex steepest, Kospi shallowest."""
-    d.rectangle([x, y, x + w, y + h], fill=(255, 243, 224))
-    for gy in range(1, 4):
-        gyv = y + gy * h // 4
-        d.line([(x + 8, gyv), (x + w - 8, gyv)], fill=(232, 213, 190), width=1)
-    # rising lines: Taiex +2.5% (green), Nikkei +0.9% (blue), Kospi +0.3% (orange).
-    # Lines stop before the "BoK 3.25%" tag so no line crosses a label.
-    taiex = [(x + 10, y + h - 18), (x + 70, y + h - 30), (x + 130, y + h - 38),
-             (x + 190, y + h - 46), (x + 230, y + h - 52), (x + w - 95, y + 14)]
-    d.line(taiex, fill=(46, 125, 50), width=4, joint="curve")
-    for px, py in taiex[1:-1]:
-        d.ellipse([px - 3, py - 3, px + 3, py + 3], fill=(46, 125, 50))
-    nikkei = [(x + 10, y + h - 18), (x + 70, y + h - 24), (x + 130, y + h - 30),
-              (x + 190, y + h - 34), (x + 230, y + h - 38), (x + w - 95, y + 24)]
-    d.line(nikkei, fill=(21, 101, 192), width=3, joint="curve")
-    kospi = [(x + 10, y + h - 18), (x + 70, y + h - 21), (x + 130, y + h - 24),
-             (x + 190, y + h - 26), (x + 230, y + h - 28), (x + w - 95, y + 32)]
-    d.line(kospi, fill=(230, 81, 0), width=3, joint="curve")
-    # "BoK 3.25%" tag, top right
-    tag = "BoK 3.25%"
-    f = load_font(F_SANS_B, 11)
-    tw = d.textlength(tag, font=f)
-    d.rounded_rectangle([x + w - tw - 18, y + 6, x + w - 8, y + 26], radius=3, fill=(38, 50, 56))
-    d.text((x + w - tw - 13, y + 10), tag, font=f, fill=(255, 255, 255))
-    # colour-coded legend row at the bottom, one label per market.
-    f_leg = load_font(F_SANS_B, 11)
-    labels = [("TAIEX +2.5%", (46, 125, 50)), ("NIKKEI +0.9%", (21, 101, 192)),
-              ("KOSPI +0.3%", (230, 81, 0))]
-    lx = x + 10
-    for txt, col in labels:
-        d.text((lx, y + h - 16), txt, font=f_leg, fill=col)
-        lx += d.textlength(txt, font=f_leg) + 10
+def paint_into(canvas, painter, x, y, w, h):
+    """Paint a scene on a scratch image so nothing spills past its box."""
+    tile = _Canvas.new("RGB", (int(w), int(h)), PAPER_TONE)
+    tile_pen = _Pen.Draw(tile)
+    painter(tile_pen, 0, 0, int(w), int(h))
+    canvas.paste(tile, (int(x), int(y)))
 
 
-# ---------------- grid mini-artwork (about 190 x 36) ----------------
-
-def paint_blast9(d, x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(255, 243, 224))
-    pts = []
-    for i in range(12):
-        ang = i * math.pi / 6
-        r = 15 if i % 2 == 0 else 6
-        pts.append((x + 30 + r * math.cos(ang), y + h // 2 + r * math.sin(ang)))
-    d.polygon(pts, fill=(255, 152, 0))
-    d.ellipse([x + 25, y + h // 2 - 5, x + 35, y + h // 2 + 5], fill=(255, 235, 59))
-    d.text((x + 52, y + 11), "9 killed", font=load_font(F_SANS_B, 13), fill=(178, 34, 34))
+def burst_points(cx, cy, outer, inner):
+    """Twelve-point starburst, alternating outer and inner radius."""
+    points = []
+    for step in range(12):
+        angle = step * maths.pi / 6
+        radius = outer if step % 2 == 0 else inner
+        points.append((cx + radius * maths.cos(angle), cy + radius * maths.sin(angle)))
+    return points
 
 
-def paint_rocket(d, x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(13, 27, 42))
-    # rocket body, nose and flame
-    d.polygon([(x + 28, y + 4), (x + 36, y + 4), (x + 32, y + 12)], fill=(178, 34, 34))
-    d.rectangle([x + 28, y + 12, x + 36, y + 26], fill=(236, 239, 241))
-    d.polygon([(x + 28, y + 26), (x + 24, y + 32), (x + 28, y + 30)], fill=(120, 130, 140))
-    d.polygon([(x + 36, y + 26), (x + 40, y + 32), (x + 36, y + 30)], fill=(120, 130, 140))
-    d.polygon([(x + 32, y + 26), (x + 36, y + 33), (x + 32, y + 35), (x + 28, y + 33)],
-              fill=(255, 152, 0))
-    d.text((x + 48, y + 11), "nukes", font=load_font(F_SANS_B, 13), fill=(255, 255, 255))
+# ================ lead artwork (about 320 x 64) ================
+
+def draw_strike(pen, left, top, wide, tall):
+    """Kyiv at night: missile trails and a burst over the Left Bank."""
+    pen.rectangle([left, top, left + wide, top + tall], fill=(13, 27, 42))
+    dice = _Seeded(26)
+    for _star in range(20):
+        px = left + dice.randint(4, wide - 4)
+        py = top + dice.randint(4, tall - 4)
+        pen.ellipse([px, py, px + 2, py + 2], fill=(255, 255, 255))
+    # missile trails, bright heads at their lower end
+    trails = [
+        (left + 60, top + 6, left + 40, top + 40),
+        (left + 130, top + 4, left + 112, top + 36),
+        (left + 200, top + 10, left + 186, top + 38),
+    ]
+    for x1, y1, x2, y2 in trails:
+        pen.line([(x1, y1), (x2, y2)], fill=(255, 235, 59), width=2)
+        pen.ellipse([x2 - 3, y2 - 3, x2 + 3, y2 + 3], fill=(255, 255, 255))
+    # burst of the explosion, bottom left
+    pen.polygon(burst_points(left + 52, top + tall - 14, 18, 8), fill=(255, 152, 0))
+    pen.ellipse(
+        [left + 46, top + tall - 20, left + 58, top + tall - 8], fill=(255, 235, 59)
+    )
+    # the "7 HURT" tag, top right
+    label = "7 HURT"
+    face = fetch_font(SANS_BOLD, 12)
+    span = pen.textlength(label, font=face)
+    pen.rounded_rectangle(
+        [left + wide - span - 18, top + 6, left + wide - 8, top + 28],
+        radius=3,
+        fill=(178, 34, 34),
+    )
+    pen.text((left + wide - span - 13, top + 10), label, font=face, fill=(255, 255, 255))
 
 
-def paint_letter(d, x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(255, 248, 225))
-    d.rectangle([x + 14, y + 8, x + 48, y + 28], fill=(255, 255, 255), outline=(120, 130, 140), width=1)
-    d.line([(x + 14, y + 8), (x + 31, y + 19), (x + 48, y + 8)], fill=(120, 130, 140), width=1)
-    d.text((x + 56, y + 10), "100,000", font=load_font(F_SANS_B, 14), fill=(178, 34, 34))
-    d.text((x + 56, y + 24), "letters", font=load_font(F_SANS, 9), fill=(110, 110, 105))
+def draw_summit(pen, left, top, wide, tall):
+    """EU blue, twelve stars in a ring, and the budget figure."""
+    pen.rectangle([left, top, left + wide, top + tall], fill=(0, 51, 153))
+    mid_x, mid_y, ring = left + wide - 52, top + tall // 2, 24
+    for step in range(12):
+        angle = -maths.pi / 2 + step * maths.pi / 6
+        sx = mid_x + ring * maths.cos(angle)
+        sy = mid_y + ring * maths.sin(angle)
+        pen.ellipse([sx - 3, sy - 3, sx + 3, sy + 3], fill=(255, 235, 59))
+    pen.text(
+        (left + 14, top + 10), "€1.6tn", font=fetch_font(SANS_BOLD, 30), fill=(255, 255, 255)
+    )
+    pen.text(
+        (left + 14, top + 44),
+        "budget 2028–34",
+        font=fetch_font(SANS_PLAIN, 11),
+        fill=(255, 235, 59),
+    )
 
 
-def paint_tariff17(d, x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(227, 242, 253))
-    d.text((x + 12, y + 6), "17%", font=load_font(F_SANS_B, 20), fill=(178, 34, 34))
-    d.text((x + 66, y + 11), "25% if no deal", font=load_font(F_SANS, 10), fill=(26, 26, 26))
+def draw_market_chart(pen, left, top, wide, tall):
+    """Three markets climbing back after the sell-off: Taiex steepest, Kospi shallowest."""
+    pen.rectangle([left, top, left + wide, top + tall], fill=(255, 243, 224))
+    for step in range(1, 4):
+        line_y = top + step * tall // 4
+        pen.line(
+            [(left + 8, line_y), (left + wide - 8, line_y)],
+            fill=(232, 213, 190),
+            width=1,
+        )
+    # rising lines: Taiex +2.5% in green, Nikkei +0.9% in blue, Kospi +0.3% in orange.
+    # The lines stop short of the "BoK 3.25%" tag so none crosses a label.
+    taiex = [
+        (left + 10, top + tall - 18),
+        (left + 70, top + tall - 30),
+        (left + 130, top + tall - 38),
+        (left + 190, top + tall - 46),
+        (left + 230, top + tall - 52),
+        (left + wide - 95, top + 14),
+    ]
+    pen.line(taiex, fill=(46, 125, 50), width=4, joint="curve")
+    for qx, qy in taiex[1:-1]:
+        pen.ellipse([qx - 3, qy - 3, qx + 3, qy + 3], fill=(46, 125, 50))
+    nikkei = [
+        (left + 10, top + tall - 18),
+        (left + 70, top + tall - 24),
+        (left + 130, top + tall - 30),
+        (left + 190, top + tall - 34),
+        (left + 230, top + tall - 38),
+        (left + wide - 95, top + 24),
+    ]
+    pen.line(nikkei, fill=(21, 101, 192), width=3, joint="curve")
+    kospi = [
+        (left + 10, top + tall - 18),
+        (left + 70, top + tall - 21),
+        (left + 130, top + tall - 24),
+        (left + 190, top + tall - 26),
+        (left + 230, top + tall - 28),
+        (left + wide - 95, top + 32),
+    ]
+    pen.line(kospi, fill=(230, 81, 0), width=3, joint="curve")
+    # the "BoK 3.25%" tag, top right
+    label = "BoK 3.25%"
+    face = fetch_font(SANS_BOLD, 11)
+    span = pen.textlength(label, font=face)
+    pen.rounded_rectangle(
+        [left + wide - span - 18, top + 6, left + wide - 8, top + 26],
+        radius=3,
+        fill=(38, 50, 56),
+    )
+    pen.text((left + wide - span - 13, top + 10), label, font=face, fill=(255, 255, 255))
+    # legend row at the bottom, colour-coded, one label per market.
+    leg_face = fetch_font(SANS_BOLD, 11)
+    marks = [
+        ("TAIEX +2.5%", (46, 125, 50)),
+        ("NIKKEI +0.9%", (21, 101, 192)),
+        ("KOSPI +0.3%", (230, 81, 0)),
+    ]
+    lx = left + 10
+    for txt, col in marks:
+        pen.text((lx, top + tall - 16), txt, font=leg_face, fill=col)
+        lx += pen.textlength(txt, font=leg_face) + 10
 
 
-def paint_pact(d, x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(232, 245, 233))
-    d.ellipse([x + 14, y + 8, x + 38, y + 30], outline=(21, 101, 192), width=3)
-    d.ellipse([x + 28, y + 8, x + 52, y + 30], outline=(46, 125, 50), width=3)
-    d.text((x + 60, y + 10), "48 seats", font=load_font(F_SANS_B, 13), fill=(27, 94, 32))
+# ================ grid mini-artwork (about 190 x 36) ================
+
+def draw_blast(pen, left, top, wide, tall):
+    pen.rectangle([left, top, left + wide, top + tall], fill=(255, 243, 224))
+    pen.polygon(
+        burst_points(left + 30, top + tall // 2, 15, 6), fill=(255, 152, 0)
+    )
+    pen.ellipse(
+        [left + 25, top + tall // 2 - 5, left + 35, top + tall // 2 + 5],
+        fill=(255, 235, 59),
+    )
+    pen.text(
+        (left + 52, top + 11), "9 killed", font=fetch_font(SANS_BOLD, 13), fill=(178, 34, 34)
+    )
 
 
-def paint_memorial(d, x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(31, 58, 95))
-    # candle flame
-    d.polygon([(x + 28, y + 4), (x + 34, y + 12), (x + 28, y + 18), (x + 22, y + 12)],
-              fill=(255, 235, 59))
-    d.rectangle([x + 24, y + 18, x + 32, y + 32], fill=(236, 239, 241))
-    d.text((x + 42, y + 10), "166", font=load_font(F_SANS_B, 15), fill=(255, 255, 255))
-    d.text((x + 42, y + 25), "dead", font=load_font(F_SANS, 9), fill=(255, 255, 255))
+def draw_rocket(pen, left, top, wide, tall):
+    pen.rectangle([left, top, left + wide, top + tall], fill=(13, 27, 42))
+    # the rocket body, its nose and its flame
+    pen.polygon(
+        [(left + 28, top + 4), (left + 36, top + 4), (left + 32, top + 12)],
+        fill=(178, 34, 34),
+    )
+    pen.rectangle([left + 28, top + 12, left + 36, top + 26], fill=(236, 239, 241))
+    pen.polygon(
+        [(left + 28, top + 26), (left + 24, top + 32), (left + 28, top + 30)],
+        fill=(120, 130, 140),
+    )
+    pen.polygon(
+        [(left + 36, top + 26), (left + 40, top + 32), (left + 36, top + 30)],
+        fill=(120, 130, 140),
+    )
+    pen.polygon(
+        [
+            (left + 32, top + 26),
+            (left + 36, top + 33),
+            (left + 32, top + 35),
+            (left + 28, top + 33),
+        ],
+        fill=(255, 152, 0),
+    )
+    pen.text(
+        (left + 48, top + 11), "nukes", font=fetch_font(SANS_BOLD, 13), fill=(255, 255, 255)
+    )
 
 
-def paint_debate(d, x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(13, 27, 42))
-    # TV screen with four podiums, one per candidate
-    d.rectangle([x + 12, y + 6, x + 64, y + 30], fill=(21, 101, 192), outline=(255, 255, 255), width=1)
-    for cx in (20, 32, 44, 56):
-        d.ellipse([x + cx - 3, y + 22, x + cx + 3, y + 28], fill=(255, 235, 59))
-    d.text((x + 72, y + 10), "22:00", font=load_font(F_SANS_B, 15), fill=(255, 255, 255))
-    d.text((x + 72, y + 25), "4-way", font=load_font(F_SANS, 9), fill=(255, 235, 59))
+def draw_letter(pen, left, top, wide, tall):
+    pen.rectangle([left, top, left + wide, top + tall], fill=(255, 248, 225))
+    pen.rectangle(
+        [left + 14, top + 8, left + 48, top + 28],
+        fill=(255, 255, 255),
+        outline=(120, 130, 140),
+        width=1,
+    )
+    pen.line(
+        [(left + 14, top + 8), (left + 31, top + 19), (left + 48, top + 8)],
+        fill=(120, 130, 140),
+        width=1,
+    )
+    pen.text(
+        (left + 56, top + 10), "100,000", font=fetch_font(SANS_BOLD, 14), fill=(178, 34, 34)
+    )
+    pen.text(
+        (left + 56, top + 24),
+        "letters",
+        font=fetch_font(SANS_PLAIN, 9),
+        fill=(110, 110, 105),
+    )
 
 
-def paint_ballot(d, x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(227, 242, 253))
-    d.rectangle([x + 16, y + 12, x + 48, y + 32], fill=(21, 101, 192))
-    d.line([(x + 24, y + 12), (x + 40, y + 12)], fill=(255, 255, 255), width=2)
-    d.rectangle([x + 26, y + 4, x + 38, y + 12], fill=(255, 255, 255), outline=(21, 101, 192), width=1)
-    d.text((x + 56, y + 10), "Sun 29", font=load_font(F_SANS_B, 14), fill=(13, 71, 161))
+def draw_tariff(pen, left, top, wide, tall):
+    pen.rectangle([left, top, left + wide, top + tall], fill=(227, 242, 253))
+    pen.text(
+        (left + 12, top + 6), "17%", font=fetch_font(SANS_BOLD, 20), fill=(178, 34, 34)
+    )
+    pen.text(
+        (left + 66, top + 11),
+        "25% if no deal",
+        font=fetch_font(SANS_PLAIN, 10),
+        fill=(26, 26, 26),
+    )
 
 
-def paint_speech(d, x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(255, 248, 225))
-    d.rounded_rectangle([x + 12, y + 6, x + 52, y + 26], radius=4, fill=(255, 255, 255),
-                        outline=(120, 130, 140), width=1)
-    d.polygon([(x + 20, y + 26), (x + 26, y + 26), (x + 20, y + 33)], fill=(255, 255, 255))
-    d.text((x + 18, y + 11), "…", font=load_font(F_SANS_B, 12), fill=(26, 26, 26))
-    d.text((x + 60, y + 10), "spiral", font=load_font(F_SANS_B, 13), fill=(178, 34, 34))
+def draw_pact(pen, left, top, wide, tall):
+    pen.rectangle([left, top, left + wide, top + tall], fill=(232, 245, 233))
+    pen.ellipse(
+        [left + 14, top + 8, left + 38, top + 30], outline=(21, 101, 192), width=3
+    )
+    pen.ellipse(
+        [left + 28, top + 8, left + 52, top + 30], outline=(46, 125, 50), width=3
+    )
+    pen.text(
+        (left + 60, top + 10), "48 seats", font=fetch_font(SANS_BOLD, 13), fill=(27, 94, 32)
+    )
 
 
-def paint_scales(d, x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(239, 235, 233))
-    d.line([(x + 14, y + 8), (x + 50, y + 8)], fill=(93, 64, 55), width=2)
-    d.line([(x + 32, y + 8), (x + 32, y + 30)], fill=(93, 64, 55), width=2)
-    d.line([(x + 14, y + 8), (x + 14, y + 20)], fill=(93, 64, 55), width=1)
-    d.line([(x + 50, y + 8), (x + 50, y + 20)], fill=(93, 64, 55), width=1)
-    d.pieslice([x + 8, y + 20, x + 20, y + 28], 0, 180, fill=(121, 85, 72))
-    d.pieslice([x + 44, y + 20, x + 56, y + 28], 0, 180, fill=(121, 85, 72))
-    d.text((x + 62, y + 11), "ICJ", font=load_font(F_SANS_B, 13), fill=(26, 26, 26))
+def draw_memorial(pen, left, top, wide, tall):
+    pen.rectangle([left, top, left + wide, top + tall], fill=(31, 58, 95))
+    # the candle flame
+    pen.polygon(
+        [
+            (left + 28, top + 4),
+            (left + 34, top + 12),
+            (left + 28, top + 18),
+            (left + 22, top + 12),
+        ],
+        fill=(255, 235, 59),
+    )
+    pen.rectangle([left + 24, top + 18, left + 32, top + 32], fill=(236, 239, 241))
+    pen.text(
+        (left + 42, top + 10), "166", font=fetch_font(SANS_BOLD, 15), fill=(255, 255, 255)
+    )
+    pen.text(
+        (left + 42, top + 25), "dead", font=fetch_font(SANS_PLAIN, 9), fill=(255, 255, 255)
+    )
 
 
-def paint_bank(d, x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(227, 242, 253))
-    d.polygon([(x + 14, y + 6), (x + 50, y + 6), (x + 32, y + 16)], fill=(21, 101, 192))
-    for cx in (20, 28, 36, 44):
-        d.rectangle([x + cx - 2, y + 16, x + cx + 2, y + 30], fill=(21, 101, 192))
-    d.rectangle([x + 12, y + 30, x + 52, y + 34], fill=(21, 101, 192))
-    d.text((x + 60, y + 10), "104", font=load_font(F_SANS_B, 15), fill=(178, 34, 34))
-    d.text((x + 60, y + 25), "offices", font=load_font(F_SANS, 9), fill=(110, 110, 105))
+def draw_debate(pen, left, top, wide, tall):
+    pen.rectangle([left, top, left + wide, top + tall], fill=(13, 27, 42))
+    # a TV screen with four podiums, one per candidate
+    pen.rectangle(
+        [left + 12, top + 6, left + 64, top + 30],
+        fill=(21, 101, 192),
+        outline=(255, 255, 255),
+        width=1,
+    )
+    for dx in (20, 32, 44, 56):
+        pen.ellipse(
+            [left + dx - 3, top + 22, left + dx + 3, top + 28], fill=(255, 235, 59)
+        )
+    pen.text(
+        (left + 72, top + 10), "22:00", font=fetch_font(SANS_BOLD, 15), fill=(255, 255, 255)
+    )
+    pen.text(
+        (left + 72, top + 25),
+        "4-way",
+        font=fetch_font(SANS_PLAIN, 9),
+        fill=(255, 235, 59),
+    )
 
 
-SCENES = {
-    "strike": paint_strike, "summit": paint_summit, "rebound": paint_rebound,
-    "blast9": paint_blast9, "rocket": paint_rocket, "letter": paint_letter,
-    "tariff17": paint_tariff17, "pact": paint_pact, "memorial": paint_memorial,
-    "ballot": paint_ballot, "debate": paint_debate, "speech": paint_speech, "scales": paint_scales,
-    "bank": paint_bank,
+def draw_ballot(pen, left, top, wide, tall):
+    pen.rectangle([left, top, left + wide, top + tall], fill=(227, 242, 253))
+    pen.rectangle([left + 16, top + 12, left + 48, top + 32], fill=(21, 101, 192))
+    pen.line(
+        [(left + 24, top + 12), (left + 40, top + 12)], fill=(255, 255, 255), width=2
+    )
+    pen.rectangle(
+        [left + 26, top + 4, left + 38, top + 12],
+        fill=(255, 255, 255),
+        outline=(21, 101, 192),
+        width=1,
+    )
+    pen.text(
+        (left + 56, top + 10), "Sun 29", font=fetch_font(SANS_BOLD, 14), fill=(13, 71, 161)
+    )
+
+
+def draw_speech(pen, left, top, wide, tall):
+    pen.rectangle([left, top, left + wide, top + tall], fill=(255, 248, 225))
+    pen.rounded_rectangle(
+        [left + 12, top + 6, left + 52, top + 26],
+        radius=4,
+        fill=(255, 255, 255),
+        outline=(120, 130, 140),
+        width=1,
+    )
+    pen.polygon(
+        [(left + 20, top + 26), (left + 26, top + 26), (left + 20, top + 33)],
+        fill=(255, 255, 255),
+    )
+    pen.text(
+        (left + 18, top + 11), "…", font=fetch_font(SANS_BOLD, 12), fill=(26, 26, 26)
+    )
+    pen.text(
+        (left + 60, top + 10), "spiral", font=fetch_font(SANS_BOLD, 13), fill=(178, 34, 34)
+    )
+
+
+def draw_scales(pen, left, top, wide, tall):
+    pen.rectangle([left, top, left + wide, top + tall], fill=(239, 235, 233))
+    pen.line([(left + 14, top + 8), (left + 50, top + 8)], fill=(93, 64, 55), width=2)
+    pen.line([(left + 32, top + 8), (left + 32, top + 30)], fill=(93, 64, 55), width=2)
+    pen.line([(left + 14, top + 8), (left + 14, top + 20)], fill=(93, 64, 55), width=1)
+    pen.line([(left + 50, top + 8), (left + 50, top + 20)], fill=(93, 64, 55), width=1)
+    pen.pieslice([left + 8, top + 20, left + 20, top + 28], 0, 180, fill=(121, 85, 72))
+    pen.pieslice([left + 44, top + 20, left + 56, top + 28], 0, 180, fill=(121, 85, 72))
+    pen.text(
+        (left + 62, top + 11), "ICJ", font=fetch_font(SANS_BOLD, 13), fill=(26, 26, 26)
+    )
+
+
+def draw_bank(pen, left, top, wide, tall):
+    pen.rectangle([left, top, left + wide, top + tall], fill=(227, 242, 253))
+    pen.polygon(
+        [(left + 14, top + 6), (left + 50, top + 6), (left + 32, top + 16)],
+        fill=(21, 101, 192),
+    )
+    for col in (20, 28, 36, 44):
+        pen.rectangle(
+            [left + col - 2, top + 16, left + col + 2, top + 30], fill=(21, 101, 192)
+        )
+    pen.rectangle([left + 12, top + 30, left + 52, top + 34], fill=(21, 101, 192))
+    pen.text(
+        (left + 60, top + 10), "104", font=fetch_font(SANS_BOLD, 15), fill=(178, 34, 34)
+    )
+    pen.text(
+        (left + 60, top + 25),
+        "offices",
+        font=fetch_font(SANS_PLAIN, 9),
+        fill=(110, 110, 105),
+    )
+
+
+SCENE_PAINT = {
+    "strike": draw_strike,
+    "summit": draw_summit,
+    "rebound": draw_market_chart,
+    "blast9": draw_blast,
+    "rocket": draw_rocket,
+    "letter": draw_letter,
+    "tariff17": draw_tariff,
+    "pact": draw_pact,
+    "memorial": draw_memorial,
+    "ballot": draw_ballot,
+    "debate": draw_debate,
+    "speech": draw_speech,
+    "scales": draw_scales,
+    "bank": draw_bank,
 }
 
-# ---------------- dotted world map ----------------
-# Land as rectangles in a 44 x 22 cell grid (col, row, col, row, inclusive).
-LAND_RECTS = [
-    (1, 1, 13, 2), (2, 2, 13, 4), (2, 5, 12, 7), (4, 8, 7, 10), (5, 10, 6, 11),
-    (14, 0, 17, 2),
-    (11, 11, 16, 12), (12, 13, 16, 15), (12, 16, 14, 19), (13, 20, 13, 21),
-    (20, 1, 22, 3), (19, 3, 24, 5), (19, 6, 23, 6),
-    (19, 7, 26, 9), (20, 10, 25, 13), (21, 14, 24, 16), (26, 14, 26, 15),
-    (25, 6, 28, 8),
-    (23, 1, 43, 3), (27, 4, 35, 6), (33, 5, 40, 8), (30, 7, 33, 10),
-    (36, 8, 39, 11), (35, 12, 42, 13), (41, 4, 42, 7),
-    (35, 14, 39, 16), (38, 17, 38, 17), (42, 17, 43, 18),
+# ================ dotted world map ================
+# Land as rectangles on a 44 x 22 cell grid (col, row, col, row, inclusive).
+LAND_BLOCKS = [
+    (1, 1, 13, 2),
+    (2, 2, 13, 4),
+    (2, 5, 12, 7),
+    (4, 8, 7, 10),
+    (5, 10, 6, 11),
+    (
+        14, 0, 17, 2,
+    ),
+    (11, 11, 16, 12),
+    (12, 13, 16, 15),
+    (12, 16, 14, 19),
+    (13, 20, 13, 21),
+    (20, 1, 22, 3),
+    (19, 3, 24, 5),
+    (19, 6, 23, 6),
+    (19, 7, 26, 9),
+    (20, 10, 25, 13),
+    (21, 14, 24, 16),
+    (26, 14, 26, 15),
+    (
+        25, 6, 28, 8,
+    ),
+    (23, 1, 43, 3),
+    (27, 4, 35, 6),
+    (33, 5, 40, 8),
+    (30, 7, 33, 10),
+    (36, 8, 39, 11),
+    (35, 12, 42, 13),
+    (41, 4, 42, 7),
+    (35, 14, 39, 16),
+    (38, 17, 38, 17),
+    (42, 17, 43, 18),
 ]
 
 
-def draw_map(d, x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(227, 238, 245), outline=RULE, width=1)
-    cols, rows = 44, 22
-    cw, ch = w / cols, h / rows
-    land = set()
-    for c0, r0, c1, r1 in LAND_RECTS:
-        for cc in range(c0, c1 + 1):
-            for rr in range(r0, r1 + 1):
-                land.add((cc, rr))
-    for cc, rr in land:
-        cx, cy = x + (cc + 0.5) * cw, y + (rr + 0.5) * ch
-        d.ellipse([cx - 2, cy - 2, cx + 2, cy + 2], fill=(176, 164, 140))
-    for num, (fx, fy) in sorted(PINS.items()):
-        px, py = x + fx * w, y + fy * h
-        d.ellipse([px - 9, py - 9, px + 9, py + 9], fill=(178, 34, 34), outline=(255, 255, 255), width=1)
-        f = load_font(F_SANS_B, 10)
-        tw = d.textlength(str(num), font=f)
-        d.text((px - tw / 2, py - 7), str(num), font=f, fill=(255, 255, 255))
-    d.text((x + 4, y + h - 14), "Pins are schematic — numbered as in the stories above.",
-           font=load_font(F_SANS_I, 8), fill=GREY)
+def paint_map(pen, left, top, wide, tall):
+    pen.rectangle(
+        [left, top, left + wide, top + tall], fill=(227, 238, 245), outline=RULE_TONE, width=1
+    )
+    ncols, nrows = 44, 22
+    cell_w, cell_h = wide / ncols, tall / nrows
+    cells = set()
+    for c0, r0, c1, r1 in LAND_BLOCKS:
+        for col_i in range(c0, c1 + 1):
+            for row_i in range(r0, r1 + 1):
+                cells.add((col_i, row_i))
+    for col_i, row_i in cells:
+        px = left + (col_i + 0.5) * cell_w
+        py = top + (row_i + 0.5) * cell_h
+        pen.ellipse([px - 2, py - 2, px + 2, py + 2], fill=(176, 164, 140))
+    for num, (fx, fy) in sorted(MAP_PINS.items()):
+        qx = left + fx * wide
+        qy = top + fy * tall
+        pen.ellipse(
+            [qx - 9, qy - 9, qx + 9, qy + 9],
+            fill=(178, 34, 34),
+            outline=(255, 255, 255),
+            width=1,
+        )
+        face = fetch_font(SANS_BOLD, 10)
+        span = pen.textlength(str(num), font=face)
+        pen.text((qx - span / 2, qy - 7), str(num), font=face, fill=(255, 255, 255))
+    pen.text(
+        (left + 4, top + tall - 14),
+        "Pins are schematic — numbered as in the stories above.",
+        font=fetch_font(SANS_ITALIC, 8),
+        fill=GREY_TONE,
+    )
 
 
-# ---------------- page layout ----------------
+# ================ page layout ================
 
-def build():
-    img = Image.new("RGB", (PAGE_W, PAGE_H), PAPER)
-    d = ImageDraw.Draw(img)
-    x0, x1 = EDGE, PAGE_W - EDGE
-    cw = x1 - x0
+def assemble():
+    sheet = _Canvas.new("RGB", (SHEET_W, SHEET_H), PAPER_TONE)
+    pen = _Pen.Draw(sheet)
+    left, right = MARGIN, SHEET_W - MARGIN
+    span = right - left
 
-    # counts, computed from the data (not hard-coded)
-    n_stories = len(LEADS) + len(GRID) + len(ALSO)
-    rc = Counter()
-    for s in LEADS + GRID:
-        rc[s["region"]] += 1
-    for n, pl, rg, fd, bd, h, b in ALSO:
-        rc[rg] += 1
-    n_regions = sum(1 for v in rc.values() if v > 0)
-    fc = Counter()
-    for s in LEADS + GRID:
-        fc[s["field"]] += 1
-    for n, pl, rg, fd, bd, h, b in ALSO:
-        fc[fd] += 1
-    n_fields = len(fc)
+    # counts, worked out from the data (never hard-coded)
+    total_stories = len(TOP_STORIES) + len(GRID_STORIES) + len(ALSO_STORIES)
+    region_tally = _Tally()
+    for story in TOP_STORIES + GRID_STORIES:
+        region_tally[story["region"]] += 1
+    for entry in ALSO_STORIES:
+        region_tally[entry[2]] += 1
+    region_count = sum(1 for v in region_tally.values() if v > 0)
+    field_tally = _Tally()
+    for story in TOP_STORIES + GRID_STORIES:
+        field_tally[story["field"]] += 1
+    for entry in ALSO_STORIES:
+        field_tally[entry[3]] += 1
+    field_count = len(field_tally)
 
-    # ---- masthead ----
-    f_mast = load_font(F_SANS_B, 13)
-    d.text((x0, 10), "THE WORLD IN ONE DAY", font=f_mast, fill=INK)
-    right = f"{n_stories} STORIES  ·  {n_regions} REGIONS  ·  {n_fields} FIELDS"
-    d.text((x1 - d.textlength(right, font=f_mast), 10), right, font=f_mast, fill=INK)
-    d.line([(x0, 30), (x1, 30)], fill=INK, width=2)
+    # **** masthead ****
+    mast_face = fetch_font(SANS_BOLD, 13)
+    pen.text((left, 10), "THE WORLD IN ONE DAY", font=mast_face, fill=INK_TONE)
+    summary = (
+        f"{total_stories} STORIES  ·  {region_count} REGIONS  ·  {field_count} FIELDS"
+    )
+    pen.text(
+        (right - pen.textlength(summary, font=mast_face), 10),
+        summary,
+        font=mast_face,
+        fill=INK_TONE,
+    )
+    pen.line([(left, 30), (right, 30)], fill=INK_TONE, width=2)
 
-    # ---- date title + lead sub-headline ----
-    d.text((x0, 36), "Thursday 26 November 2026", font=load_font(F_SERIF, 46), fill=INK)
-    f_sub = load_font(F_SANS_B, 13)
-    sub = ("Russia hits Kyiv with ballistic missiles  ·  EU leaders deadlocked over "
-           "€1.6tn budget  ·  Asian stocks rebound as Korea hikes rates")
-    d.text((x0, 86), sub, font=f_sub, fill=RED)
-    d.line([(x0, 104), (x1, 104)], fill=RULE, width=1)
+    # **** date title and lead strap ****
+    pen.text(
+        (left, 36),
+        "Thursday 26 November 2026",
+        font=fetch_font(SERIF_BOLD, 46),
+        fill=INK_TONE,
+    )
+    strap_face = fetch_font(SANS_BOLD, 13)
+    strap = (
+        "Russia hits Kyiv with ballistic missiles  ·  EU leaders deadlocked over "
+        "€1.6tn budget  ·  Asian stocks rebound as Korea hikes rates"
+    )
+    pen.text((left, 86), strap, font=strap_face, fill=RED_TONE)
+    pen.line([(left, 104), (right, 104)], fill=RULE_TONE, width=1)
 
-    # ---- region chips, only regions that have stories ----
-    order = ["N. AMERICA", "LATIN AMERICA", "EUROPE", "MIDDLE EAST", "N. AFRICA",
-             "SUB-SAHARAN AFRICA", "SOUTH ASIA", "EAST & SE ASIA", "OCEANIA", "GLOBAL"]
-    f_chip = load_font(F_SANS_B, 10)
-    chips = [(r, f"{r} {rc[r]}") for r in order if rc[r] > 0]
-    widths = [d.textlength(t, font=f_chip) + 14 for _, t in chips]
-    total = sum(widths) + 4 * (len(chips) - 1)
-    if total > cw:
-        f_chip = load_font(F_SANS_B, 9)
-        widths = [d.textlength(t, font=f_chip) + 12 for _, t in chips]
-        total = sum(widths) + 4 * (len(chips) - 1)
-    cx = x0 + (cw - total) / 2
-    for (r, t), wch in zip(chips, widths):
-        d.rounded_rectangle([cx, 110, cx + wch, 110 + 21], radius=3, fill=REGION_COLORS[r])
-        d.text((cx + (wch - d.textlength(t, font=f_chip)) / 2, 115), t, font=f_chip,
-               fill=(255, 255, 255))
-        cx += wch + 4
+    # **** region chips: only regions with stories ****
+    chip_order = [
+        "N. AMERICA",
+        "LATIN AMERICA",
+        "EUROPE",
+        "MIDDLE EAST",
+        "N. AFRICA",
+        "SUB-SAHARAN AFRICA",
+        "SOUTH ASIA",
+        "EAST & SE ASIA",
+        "OCEANIA",
+        "GLOBAL",
+    ]
+    chip_face = fetch_font(SANS_BOLD, 10)
+    chips = [
+        (name, f"{name} {region_tally[name]}")
+        for name in chip_order
+        if region_tally[name] > 0
+    ]
+    widths = [pen.textlength(label, font=chip_face) + 14 for _, label in chips]
+    span_total = sum(widths) + 4 * (len(chips) - 1)
+    if span_total > span:
+        chip_face = fetch_font(SANS_BOLD, 9)
+        widths = [pen.textlength(label, font=chip_face) + 12 for _, label in chips]
+        span_total = sum(widths) + 4 * (len(chips) - 1)
+    chip_x = left + (span - span_total) / 2
+    for (name, label), wide in zip(chips, widths):
+        pen.rounded_rectangle(
+            [chip_x, 110, chip_x + wide, 110 + 21], radius=3, fill=REGION_PAINT[name]
+        )
+        pen.text(
+            (chip_x + (wide - pen.textlength(label, font=chip_face)) / 2, 115),
+            label,
+            font=chip_face,
+            fill=(255, 255, 255),
+        )
+        chip_x += wide + 4
 
-    # ---- fields, two lines, most-covered first ----
-    f_fld = load_font(F_SANS, 10)
-    f_fld_b = load_font(F_SANS_B, 10)
-    ranked = sorted(fc.items(), key=lambda kv: (-kv[1], kv[0]))
-    names = [k.title() for k, _ in ranked]
-    half = (len(names) + 1) // 2
-    line1, line2 = names[:half], names[half:]
+    # **** fields on two lines, most-covered first ****
+    field_face = fetch_font(SANS_PLAIN, 10)
+    field_bold = fetch_font(SANS_BOLD, 10)
+    ranked = sorted(field_tally.items(), key=lambda pair: (-pair[1], pair[0]))
+    names = [key.title() for key, _ in ranked]
+    split = (len(names) + 1) // 2
+    top_row, bot_row = names[:split], names[split:]
 
-    def fld_text(ns):
-        return "  ·  ".join(f"{n} {fc[n.upper()]}" for n in ns)
+    def field_line(ns):
+        return "  ·  ".join(f"{name} {field_tally[name.upper()]}" for name in ns)
 
-    d.text((x0, 140), f"{n_fields} FIELDS —", font=f_fld_b, fill=INK)
-    lx = x0 + d.textlength(f"{n_fields} FIELDS —  ", font=f_fld_b)
-    d.text((lx, 140), fld_text(line1), font=f_fld, fill=INK)
-    d.text((lx, 156), fld_text(line2), font=f_fld, fill=INK)
+    pen.text((left, 140), f"{field_count} FIELDS —", font=field_bold, fill=INK_TONE)
+    lx = left + pen.textlength(f"{field_count} FIELDS —  ", font=field_bold)
+    pen.text((lx, 140), field_line(top_row), font=field_face, fill=INK_TONE)
+    pen.text((lx, 156), field_line(bot_row), font=field_face, fill=INK_TONE)
 
-    # ---- the day in numbers ----
-    ny, nh = 172, 42
-    d.rectangle([x0, ny, x1, ny + nh], fill=(255, 255, 255), outline=RULE, width=1)
-    cell = cw / len(NUMBERS)
-    for i, (num, lab) in enumerate(NUMBERS):
-        cx = x0 + i * cell
-        if i:
-            d.line([(cx, ny + 6), (cx, ny + nh - 6)], fill=RULE, width=1)
-        d.text((cx + 6, ny + 3), num, font=load_font(F_SANS_B, 18), fill=RED)
-        ly = ny + 24
-        for ll in fit_lines(d, lab, load_font(F_SANS, 8), cell - 12)[:2]:
-            d.text((cx + 6, ly), ll, font=load_font(F_SANS, 8), fill=GREY)
-            ly += 8.5
+    # **** the day in numbers ****
+    strip_y, strip_h = 172, 42
+    pen.rectangle(
+        [left, strip_y, right, strip_y + strip_h],
+        fill=(255, 255, 255),
+        outline=RULE_TONE,
+        width=1,
+    )
+    cell = span / len(DAY_NUMBERS)
+    for pos, (big, note) in enumerate(DAY_NUMBERS):
+        cell_x = left + pos * cell
+        if pos:
+            pen.line(
+                [(cell_x, strip_y + 6), (cell_x, strip_y + strip_h - 6)],
+                fill=RULE_TONE,
+                width=1,
+            )
+        pen.text(
+            (cell_x + 6, strip_y + 3),
+            big,
+            font=fetch_font(SANS_BOLD, 18),
+            fill=RED_TONE,
+        )
+        line_y = strip_y + 24
+        for line in wrap_text(pen, note, fetch_font(SANS_PLAIN, 8), cell - 12)[:2]:
+            pen.text(
+                (cell_x + 6, line_y), line, font=fetch_font(SANS_PLAIN, 8), fill=GREY_TONE
+            )
+            line_y += 8.5
 
-    # ---- timeline band ----
-    ty, th = 220, 38
-    d.rectangle([x0, ty, x1, ty + th], fill=NAVY)
-    f_tl_b = load_font(F_SANS_B, 10)
-    f_tl = load_font(F_SANS, 10)
-    d.text((x0 + 8, ty + 5), "TIMELINE", font=f_tl_b, fill=(255, 235, 59))
-    d.text((x0 + 8, ty + 21), "ALL TIMES UTC", font=load_font(F_SANS_B, 8), fill=(255, 255, 255))
-    tl_x = x0 + 86
-    row1, row2 = TIMELINE[:5], TIMELINE[5:]
+    # **** timeline band ****
+    band_y, band_h = 220, 38
+    pen.rectangle([left, band_y, right, band_y + band_h], fill=NAVY_TONE)
+    tl_bold = fetch_font(SANS_BOLD, 10)
+    tl_face = fetch_font(SANS_PLAIN, 10)
+    pen.text((left + 8, band_y + 5), "TIMELINE", font=tl_bold, fill=(255, 235, 59))
+    pen.text(
+        (left + 8, band_y + 21),
+        "ALL TIMES UTC",
+        font=fetch_font(SANS_BOLD, 8),
+        fill=(255, 255, 255),
+    )
+    tl_x = left + 86
+    row1, row2 = DAY_TIMELINE[:5], DAY_TIMELINE[5:]
 
-    def draw_tl_row(items, ypos):
-        x = tl_x
-        for j, (tm, ev) in enumerate(items):
-            if j:
-                d.text((x, ypos), "·", font=f_tl, fill=(255, 255, 255))
-                x += d.textlength("·  ", font=f_tl)
-            d.text((x, ypos), tm, font=f_tl_b, fill=(255, 235, 59))
-            x += d.textlength(tm + " ", font=f_tl_b)
-            d.text((x, ypos), ev, font=f_tl, fill=(255, 255, 255))
-            x += d.textlength(ev + "  ", font=f_tl)
+    def paint_tl_row(items, ypos):
+        cursor = tl_x
+        for pos, (tm, ev) in enumerate(items):
+            if pos:
+                pen.text((cursor, ypos), "·", font=tl_face, fill=(255, 255, 255))
+                cursor += pen.textlength("·  ", font=tl_face)
+            pen.text((cursor, ypos), tm, font=tl_bold, fill=(255, 235, 59))
+            cursor += pen.textlength(tm + " ", font=tl_bold)
+            pen.text((cursor, ypos), ev, font=tl_face, fill=(255, 255, 255))
+            cursor += pen.textlength(ev + "  ", font=tl_face)
 
-    draw_tl_row(row1, ty + 5)
-    draw_tl_row(row2, ty + 21)
+    paint_tl_row(row1, band_y + 5)
+    paint_tl_row(row2, band_y + 21)
 
-    # ---- leads ----
-    lead_y, lead_h = 264, 242
-    lead_w = int((cw - 24) / 3)
-    for i, s in enumerate(LEADS):
-        lx = x0 + i * (lead_w + 12)
-        blit(img, SCENES[s["scene"]], lx, lead_y, lead_w, 64)
-        ky = lead_y + 72
-        kick = f"{s['n']} · {s['place']} — {s['field']}"
-        d.text((lx, ky), kick, font=load_font(F_SANS_B, 10), fill=REGION_COLORS[s["region"]])
-        badge(d, lx + lead_w - 62, ky - 1, s["badge"], size=9)
-        hy = ky + 17
-        for ln in fit_lines(d, s["headline"], load_font(F_SERIF, 16), lead_w)[:2]:
-            d.text((lx, hy), ln, font=load_font(F_SERIF, 16), fill=INK)
-            hy += 19
-        by = hy + 4
-        for ln in fit_lines(d, s["body"], load_font(F_SANS, 9.5), lead_w)[:6]:
-            d.text((lx, by), ln, font=load_font(F_SANS, 9.5), fill=(51, 51, 51))
-            by += 11.5
-        wy = by + 4
-        d.text((lx, wy), "WHY IT MATTERS", font=load_font(F_SANS_B, 8), fill=RED)
-        for ln in fit_lines(d, s["why"], load_font(F_SANS_I, 9), lead_w)[:1]:
-            d.text((lx, wy + 11), ln, font=load_font(F_SANS_I, 9), fill=(51, 51, 51))
-        d.text((lx, lead_y + lead_h - 14), f"Source: {s['source']}",
-               font=load_font(F_SANS, 8), fill=GREY)
-        d.line([(lx, lead_y + lead_h - 2), (lx + lead_w, lead_y + lead_h - 2)], fill=RULE, width=1)
+    # **** leads ****
+    leads_y, leads_h = 264, 242
+    lead_w = int((span - 24) / 3)
+    for pos, story in enumerate(TOP_STORIES):
+        lx = left + pos * (lead_w + 12)
+        paint_into(sheet, SCENE_PAINT[story["scene"]], lx, leads_y, lead_w, 64)
+        kick_y = leads_y + 72
+        kick = f"{story['n']} · {story['place']} — {story['field']}"
+        pen.text(
+            (lx, kick_y),
+            kick,
+            font=fetch_font(SANS_BOLD, 10),
+            fill=REGION_PAINT[story["region"]],
+        )
+        draw_badge(pen, lx + lead_w - 62, kick_y - 1, story["badge"], size=9)
+        head_y = kick_y + 17
+        for ln in wrap_text(pen, story["headline"], fetch_font(SERIF_BOLD, 16), lead_w)[:2]:
+            pen.text((lx, head_y), ln, font=fetch_font(SERIF_BOLD, 16), fill=INK_TONE)
+            head_y += 19
+        body_y = head_y + 4
+        for ln in wrap_text(pen, story["body"], fetch_font(SANS_PLAIN, 9.5), lead_w)[:6]:
+            pen.text((lx, body_y), ln, font=fetch_font(SANS_PLAIN, 9.5), fill=(51, 51, 51))
+            body_y += 11.5
+        why_y = body_y + 4
+        pen.text((lx, why_y), "WHY IT MATTERS", font=fetch_font(SANS_BOLD, 8), fill=RED_TONE)
+        for ln in wrap_text(pen, story["why"], fetch_font(SANS_ITALIC, 9), lead_w)[:1]:
+            pen.text((lx, why_y + 11), ln, font=fetch_font(SANS_ITALIC, 9), fill=(51, 51, 51))
+        pen.text(
+            (lx, leads_y + leads_h - 14),
+            f"Source: {story['source']}",
+            font=fetch_font(SANS_PLAIN, 8),
+            fill=GREY_TONE,
+        )
+        pen.line(
+            [(lx, leads_y + leads_h - 2), (lx + lead_w, leads_y + leads_h - 2)],
+            fill=RULE_TONE,
+            width=1,
+        )
 
-    # ---- grid of 10 ----
-    grid_y, grid_h = 512, 232
-    card_w = int((cw - 32) / 5)
-    card_h = (grid_h - 8) / 2
-    for i, s in enumerate(GRID):
-        row, col = divmod(i, 5)
-        gx = x0 + col * (card_w + 8)
-        gy = grid_y + row * (card_h + 8)
-        blit(img, SCENES[s["scene"]], gx, gy, card_w, 36)
-        ky = gy + 39
-        kick = f"{s['n']} · {s['place']} — {s['field']}"
-        d.text((gx, ky), kick, font=load_font(F_SANS_B, 9), fill=REGION_COLORS[s["region"]])
-        badge(d, gx + card_w - 58, ky - 1, s["badge"], size=8)
-        hy = ky + 13
-        for ln in fit_lines(d, s["headline"], load_font(F_SERIF, 12), card_w)[:2]:
-            d.text((gx, hy), ln, font=load_font(F_SERIF, 12), fill=INK)
-            hy += 13
-        by = hy + 2
-        for ln in fit_lines(d, s["body"], load_font(F_SANS, 9), card_w)[:2]:
-            d.text((gx, by), ln, font=load_font(F_SANS, 9), fill=(51, 51, 51))
-            by += 10.5
-        d.text((gx, gy + card_h - 10), s["source"], font=load_font(F_SANS, 8), fill=GREY)
+    # **** grid of ten ****
+    grid_top, grid_tall = 512, 232
+    card_w = int((span - 32) / 5)
+    card_h = (grid_tall - 8) / 2
+    for pos, story in enumerate(GRID_STORIES):
+        row, col = divmod(pos, 5)
+        gx = left + col * (card_w + 8)
+        gy = grid_top + row * (card_h + 8)
+        paint_into(sheet, SCENE_PAINT[story["scene"]], gx, gy, card_w, 36)
+        kick_y = gy + 39
+        kick = f"{story['n']} · {story['place']} — {story['field']}"
+        pen.text(
+            (gx, kick_y),
+            kick,
+            font=fetch_font(SANS_BOLD, 9),
+            fill=REGION_PAINT[story["region"]],
+        )
+        draw_badge(pen, gx + card_w - 58, kick_y - 1, story["badge"], size=8)
+        head_y = kick_y + 13
+        for ln in wrap_text(pen, story["headline"], fetch_font(SERIF_BOLD, 12), card_w)[:2]:
+            pen.text((gx, head_y), ln, font=fetch_font(SERIF_BOLD, 12), fill=INK_TONE)
+            head_y += 13
+        body_y = head_y + 2
+        for ln in wrap_text(pen, story["body"], fetch_font(SANS_PLAIN, 9), card_w)[:2]:
+            pen.text((gx, body_y), ln, font=fetch_font(SANS_PLAIN, 9), fill=(51, 51, 51))
+            body_y += 10.5
+        pen.text(
+            (gx, gy + card_h - 10),
+            story["source"],
+            font=fetch_font(SANS_PLAIN, 8),
+            fill=GREY_TONE,
+        )
 
-    # ---- map + also on ----
-    sec_y = 752
-    d.text((x0, sec_y), "THE MAP — WHERE IT HAPPENED", font=load_font(F_SANS_B, 11), fill=INK)
-    ax = x0 + 312
-    d.text((ax, sec_y), f"ALSO ON THURSDAY 26 NOVEMBER — {len(ALSO)} MORE STORIES",
-           font=load_font(F_SANS_B, 11), fill=INK)
-    d.line([(x0, sec_y + 16), (x1, sec_y + 16)], fill=INK, width=1)
-    draw_map(d, x0, sec_y + 22, 300, 184)
-    # also list: two columns, one line per story, badge pill at the right edge
-    col_w = 333
-    cols_x = [ax, ax + col_w + 10]
-    half_also = (len(ALSO) + 1) // 2
-    for ci, chunk in enumerate([ALSO[:half_also], ALSO[half_also:]]):
-        cx = cols_x[ci]
-        iy = sec_y + 22
-        for (n, pl, rg, fd, bd, h, b) in chunk:
-            f_a = load_font(F_SANS, 8.5)
-            f_ab = load_font(F_SANS_B, 8.5)
-            label, _, _ = BADGES[bd]
-            f_bg = load_font(F_SANS_B, 7)
-            bw = int(d.textlength(label, font=f_bg)) + 8
-            max_tw = col_w - bw - 6
-            prefix = f"{n} · {pl} — "
-            pw = d.textlength(prefix, font=f_ab)
-            head = h
-            while pw + d.textlength(head, font=f_a) > max_tw and len(head) > 12:
-                head = head[:-2] + "…"
-            d.text((cx, iy), prefix, font=f_ab, fill=REGION_COLORS[rg])
-            d.text((cx + pw, iy), head, font=f_a, fill=INK)
-            badge(d, cx + col_w - bw, iy, bd, size=7)
-            iy += 9.5
-    # ---- date check ----
-    dc_y, dc_h = 962, 34
-    d.rectangle([x0, dc_y, x1, dc_y + dc_h], fill=(253, 231, 227), outline=RED, width=2)
-    dy = dc_y + 4
-    for ln in fit_lines(d, DATE_CHECK, load_font(F_SANS_B, 9.5), cw - 16)[:2]:
-        d.text((x0 + 8, dy), ln, font=load_font(F_SANS_B, 9.5), fill=(122, 20, 20))
-        dy += 12
-    # ---- footer: legend + sources ----
-    fx = x0
-    fy = 1004
-    d.text((fx, fy), "STATUS:", font=load_font(F_SANS_B, 8), fill=INK)
-    fx += d.textlength("STATUS:  ", font=load_font(F_SANS_B, 8))
-    for bd, meaning in [("OFFICIAL", "official announcement"),
-                        ("REPORTED", "reported by news outlets"),
-                        ("CLAIM", "one side’s account, unverified")]:
-        bw = badge(d, fx, fy - 1, bd, size=7)
-        fx += bw + 4
-        d.text((fx, fy), meaning, font=load_font(F_SANS, 8), fill=GREY)
-        fx += d.textlength(meaning + "   ·   ", font=load_font(F_SANS, 8))
-    src = ("Sources: Reuters · AP · AFP · ANI · BBC · Sky News · Yonhap · NBC · France 24 · "
-           "KCNA · Bangladesh Bank · The Business Standard · FT · Al Jazeera — Every drawing on this page is "
-           "original artwork made for this edition.")
-    d.text((x0, fy + 10), src, font=load_font(F_SANS, 8), fill=GREY)
-    return img, d
+    # **** map plus also-list ****
+    section_y = 752
+    pen.text(
+        (left, section_y),
+        "THE MAP — WHERE IT HAPPENED",
+        font=fetch_font(SANS_BOLD, 11),
+        fill=INK_TONE,
+    )
+    ax = left + 312
+    pen.text(
+        (ax, section_y),
+        f"ALSO ON THURSDAY 26 NOVEMBER — {len(ALSO_STORIES)} MORE STORIES",
+        font=fetch_font(SANS_BOLD, 11),
+        fill=INK_TONE,
+    )
+    pen.line(
+        [(left, section_y + 16), (right, section_y + 16)], fill=INK_TONE, width=1
+    )
+    paint_map(pen, left, section_y + 22, 300, 184)
+    # also list: two columns, one line per story, badge pill at the far right
+    column_w = 333
+    cols_x = [ax, ax + column_w + 10]
+    half_also = (len(ALSO_STORIES) + 1) // 2
+    for ci, chunk in enumerate([ALSO_STORIES[:half_also], ALSO_STORIES[half_also:]]):
+        col_x = cols_x[ci]
+        row_y = section_y + 22
+        for (num, place, region, field, badge_key, head, _body) in chunk:
+            plain = fetch_font(SANS_PLAIN, 8.5)
+            bold = fetch_font(SANS_BOLD, 8.5)
+            label, _, _ = BADGE_STYLE[badge_key]
+            pill = fetch_font(SANS_BOLD, 7)
+            bw = int(pen.textlength(label, font=pill)) + 8
+            max_tw = column_w - bw - 6
+            prefix = f"{num} · {place} — "
+            pw = pen.textlength(prefix, font=bold)
+            title = head
+            while pw + pen.textlength(title, font=plain) > max_tw and len(title) > 12:
+                title = title[:-2] + "…"
+            pen.text((col_x, row_y), prefix, font=bold, fill=REGION_PAINT[region])
+            pen.text((col_x + pw, row_y), title, font=plain, fill=INK_TONE)
+            draw_badge(pen, col_x + column_w - bw, row_y, badge_key, size=7)
+            row_y += 9.5
+    # **** date check ****
+    check_y, check_h = 962, 34
+    pen.rectangle(
+        [left, check_y, right, check_y + check_h],
+        fill=(253, 231, 227),
+        outline=RED_TONE,
+        width=2,
+    )
+    line_y = check_y + 4
+    for ln in wrap_text(pen, DATE_CHECK_BOX, fetch_font(SANS_BOLD, 9.5), span - 16)[:2]:
+        pen.text(
+            (left + 8, line_y), ln, font=fetch_font(SANS_BOLD, 9.5), fill=(122, 20, 20)
+        )
+        line_y += 12
+    # **** footer: legend and sources ****
+    fx = left
+    foot_y = 1004
+    pen.text((fx, foot_y), "STATUS:", font=fetch_font(SANS_BOLD, 8), fill=INK_TONE)
+    fx += pen.textlength("STATUS:  ", font=fetch_font(SANS_BOLD, 8))
+    for badge_key, meaning in [
+        ("OFFICIAL", "official announcement"), ("REPORTED", "reported by news outlets"),
+        ("CLAIM", "one side’s account, unverified"),
+    ]:
+        wide = draw_badge(pen, fx, foot_y - 1, badge_key, size=7)
+        fx += wide + 4
+        pen.text((fx, foot_y), meaning, font=fetch_font(SANS_PLAIN, 8), fill=GREY_TONE)
+        fx += pen.textlength(meaning + "   ·   ", font=fetch_font(SANS_PLAIN, 8))
+    sources = (
+        "Sources: Reuters · AP · AFP · ANI · BBC · Sky News · Yonhap · NBC · France 24 · "
+        "KCNA · Bangladesh Bank · The Business Standard · FT · Al Jazeera — Every drawing "
+        "on this page is original artwork made for this edition."
+    )
+    pen.text(
+        (left, foot_y + 10), sources, font=fetch_font(SANS_PLAIN, 8), fill=GREY_TONE
+    )
+    return sheet, pen
 
 
-if __name__ == "__main__":
-    out = os.environ.get("ENTRY_PNG", "entry.png")
-    image, _ = build()
-    image.save(out, format="PNG", optimize=True)
-    print("saved", out, image.size)
+def _main():
+    target = _env.get("ENTRY_PNG", "entry.png")
+    page, _ = assemble()
+    page.save(target, format="PNG", optimize=True)
+    print("saved", target, page.size)
+
+
+if __name__ == '__main__':
+    _main()

@@ -1,51 +1,51 @@
-# The World in One Day — Thursday 26 November 2026
+# Thursday 26 November 2026 — The World in One Day
 
 [![make.fun · news-image-20261126](https://make.fun/badge/news-image-20261126.svg)](https://make.fun/bounty/news-image-20261126?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261126)
 [![rank](https://make.fun/badge/news-image-20261126/jihoonbaee/news-image-20261126/rank.svg)](https://make.fun/bounty/news-image-20261126/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261126)
 [![reward](https://make.fun/badge/news-image-20261126/jihoonbaee/news-image-20261126/reward.svg)](https://make.fun/bounty/news-image-20261126?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261126)
 
-A one-page newspaper front page that sums up the world's news of
-Thursday 26 November 2026 in a single image.
+One newspaper front page that packs the whole world's news of
+Thursday 26 November 2026 into a single picture.
 
-**Refresh status:** this is the v2 refresh of the v1 draft, built from the
-news reported up to the evening of 26 November (UTC). The four known
-weaknesses of v1 are fixed: the Kyiv lead is framed as first reported on
-Thursday; the EU lead now records the day-one deadlock; the Spain item
-now names the confirmed four-way debate at 22:00 CET; the Iraq item now
-carries the delivered verdicts; and the two secondary-summary items are
-replaced with primary-source stories (the Kuwait drone strike and the
-Congo Ebola outbreak). Five late-day stories were added.
+**What changed in v2:** this refresh of the v1 draft draws on the news
+reported up to the evening of 26 November (UTC). It fixes the four weak
+spots of v1: Kyiv is now framed as first reported on Thursday; the EU
+lead now carries the day-one deadlock; Spain now carries the confirmed
+four-way debate at 22:00 CET; Iraq now reports the delivered verdicts;
+and the two items that leaned on secondary summaries are swapped for
+primary-source stories (the Kuwait drone strike and the Congo Ebola
+outbreak). Five late-day stories joined the page as well.
 
-## What is on the page
+## On the page
 
-- **46 stories, 8 regions** — every story numbered in reading order, each
-  with a region, a field and a status badge.
-- **The top three**, leading the page: Russia's overnight missile strike on
-  Kyiv, the EU summit deadlocked over the €1.6 trillion budget and the
-  €45 billion Ukraine loan, and Asia's market rebound as the Bank of Korea
-  hikes rates to 3.25%.
-- **A timeline in UTC** (verified event times, including the 22:00 CET
-  debate), a day-in-numbers strip, a dotted world map with numbered pins,
-  and a DATE CHECK box naming the earlier news that was deliberately left
-  out (the US tariff plan, the Macy's postponement, the Cairo crash, the
-  Australia–Solomon Islands treaty and more — all 25 November or earlier).
-- **Status badges on every story** — OFFICIAL (an official announcement),
-  REPORTED (reported by news outlets), CLAIM (one side's account,
-  unverified) — with a legend in the footer.
+- **46 stories across 8 regions** — every story numbered in reading
+  order, each with its region, its field and a status badge.
+- **The three leads** at the top: Russia's overnight missile strike on
+  Kyiv, the EU summit stuck over the €1.6 trillion budget and the €45
+  billion Ukraine loan, and Asia's market rebound as the Bank of Korea
+  lifts rates to 3.25%.
+- **A UTC timeline** (verified event times, debate at 22:00 CET included),
+  a day-in-numbers strip, a dotted world map with numbered pins, and a
+  DATE CHECK box that names the earlier news deliberately left out (the
+  US tariff plan, the Macy's postponement, the Cairo crash, the
+  Australia–Solomon Islands treaty and more — all 25 November or older).
+- **A status badge on every story** — OFFICIAL (an official announcement),
+  REPORTED (as reported by news outlets), CLAIM (one side's account,
+  unverified) — explained by the legend in the footer.
 
-## How it was made
+## How it was drawn
 
-The page was drawn with code (Python + PIL) from news reported on
-26 November 2026 — Reuters, AP, AFP, ANI, BBC, Sky News, Yonhap, NBC,
-France 24, KCNA, Bangladesh Bank, The Business Standard, FT and
-Al Jazeera — and every illustration on it is original artwork drawn for
-this edition. `main.ts` only copies the finished `entry.png` into the
-output folder, so the program is deterministic and needs no network.
+The page is drawn by code (Python + PIL) from the day's reporting —
+Reuters, AP, AFP, ANI, BBC, Sky News, Yonhap, NBC, France 24, KCNA,
+Bangladesh Bank, The Business Standard, FT and Al Jazeera — with every
+illustration drawn originally for this edition. `main.ts` only copies the
+finished `entry.png` into the output folder, so the run is deterministic
+and needs no network.
 
-## Run it
+## Running it
 
 ```sh
-MAKEFUN_OUTPUT_DIR=out node main.ts
+MAKEFUN_OUTPUT_DIR=rendered node main.ts
 ```
 
-This writes `out/entry.png` (1024 × 1024, under 1 MiB).
+That writes `rendered/entry.png` (1024 × 1024, under 1 MiB).

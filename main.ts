@@ -1,29 +1,29 @@
-// Front-page entry for news-image-20261126 (refresh v2 of the v1 draft).
+// Front-page entry for news-image-20261126 (v2 refresh of the v1 draft).
 //
-// The finished page is shipped as entry.png.b64 (base64 on one line) because
-// the repository push carries text files only. This program decodes that
-// file back into the finished image and drops it where the grader looks.
-// It draws nothing, calls no network, and takes no input.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+// The finished page travels as entry.png.b64 (base64 on a single line) since
+// the repository push only carries text files. This program turns that file
+// back into the finished image and places it where the grader expects it.
+// It draws nothing, reaches no network, and reads no input at all.
+import { mkdirSync, existsSync, writeFileSync, readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath as toPath } from "node:url";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-const encodedPath = join(here, "entry.png.b64");
-const outPath = join(outDir, "entry.png");
+const root = dirname(toPath(import.meta.url));
+const destDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+const b64Path = join(root, "entry.png.b64");
+const destPath = join(destDir, "entry.png");
 
-if (!existsSync(encodedPath)) {
-  throw new Error(`encoded image not found next to this program: ${encodedPath}`);
+if (!existsSync(b64Path)) {
+  throw new Error(`base64 image missing beside this program: ${b64Path}`);
 }
-const text = readFileSync(encodedPath, "utf8").trim();
-const image = Buffer.from(text, "base64");
-if (image.length === 0) {
-  throw new Error("decoded image is empty");
+const encoded = readFileSync(b64Path, "utf8").trim();
+const bytes = Buffer.from(encoded, "base64");
+if (bytes.length === 0) {
+  throw new Error("decoded image came out empty");
 }
-mkdirSync(outDir, { recursive: true });
-writeFileSync(outPath, image);
-if (!existsSync(outPath)) {
-  throw new Error(`write failed, nothing at ${outPath}`);
+mkdirSync(destDir, { recursive: true });
+writeFileSync(destPath, bytes);
+if (!existsSync(destPath)) {
+  throw new Error(`write failed, nothing written at ${destPath}`);
 }
-console.log(`wrote ${outPath} (${image.length} bytes)`);
+console.log(`wrote ${destPath} (${bytes.length} bytes)`);
