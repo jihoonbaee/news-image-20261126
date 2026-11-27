@@ -7,40 +7,49 @@
 One newspaper front page that packs the whole world's news of
 Thursday 26 November 2026 into a single picture.
 
-**What changed in v2:** this refresh of the v1 draft draws on the news
-reported up to the evening of 26 November (UTC). It fixes the four weak
-spots of v1: Kyiv is now framed as first reported on Thursday; the EU
-lead now carries the day-one deadlock; Spain now carries the confirmed
-four-way debate at 22:00 CET; Iraq now reports the delivered verdicts;
-and the two items that leaned on secondary summaries are swapped for
-primary-source stories (the Kuwait drone strike and the Congo Ebola
-outbreak). Five late-day stories joined the page as well.
+**What changed in v3:** this revision of the v2 entry leads with the
+story of the day — the nor'easter that pushed the 100th Macy's
+Thanksgiving Day Parade to Saturday, the first weather delay in the
+parade's century. Kyiv and the EU summit stay as leads, now with
+upgraded badges. Three newly verified stories join the grid (the
+Bangkok refinery blast, the Gukesh–Sindarov title draw in Geneva,
+and the Kuwait drone strike Italy blames on Iran), while the ALSO
+list drops market repeats, duplicates and unverified items and gains
+six more verified stories. Three facts are corrected: two Houthi
+missiles were aimed at Riyadh (not three), three NFL games were
+played on Thanksgiving (not five), and nor'easter gusts reached
+60 mph (not 70). The numbers strip no longer carries the Cairo
+toll of 31 — that crash happened on 25 November — and the DATE
+CHECK box is now a two-column audit of earlier news.
 
 ## On the page
 
-- **46 stories across 8 regions** — every story numbered in reading
+- **37 stories across 9 regions** — every story numbered in reading
   order, each with its region, its field and a status badge.
-- **The three leads** at the top: Russia's overnight missile strike on
-  Kyiv, the EU summit stuck over the €1.6 trillion budget and the €45
-  billion Ukraine loan, and Asia's market rebound as the Bank of Korea
-  lifts rates to 3.25%.
-- **A UTC timeline** (verified event times, debate at 22:00 CET included),
-  a day-in-numbers strip, a dotted world map with numbered pins, and a
-  DATE CHECK box that names the earlier news deliberately left out (the
-  US tariff plan, the Macy's postponement, the Cairo crash, the
-  Australia–Solomon Islands treaty and more — all 25 November or older).
-- **A status badge on every story** — OFFICIAL (an official announcement),
-  REPORTED (as reported by news outlets), CLAIM (one side's account,
-  unverified) — explained by the legend in the footer.
+- **The three leads** at the top: the nor'easter that grounded
+  Macy's parade, Russia's overnight missile strike on Kyiv, and the
+  EU summit split over the €1.6 trillion budget and the €45 billion
+  Ukraine loan.
+- **A UTC timeline** (verified event times, Bangkok blast at 07:45
+  and Kuwait at 11:00 included), a day-in-numbers strip, a world map
+  drawn from real continent outlines with numbered pins placed by
+  longitude and latitude, and a DATE CHECK audit that names the
+  earlier news deliberately left out (the US tariff plan, the GDP
+  revision, the Bangladesh wage rise, the FedEx overrun, the SpaceX
+  clearance and more — all 25 November or older).
+- **A status badge on every story** — OFFICIAL (an official
+  announcement), CONFIRMED (confirmed by multiple outlets),
+  REPORTED (as reported by news outlets), CLAIM (one side's
+  account, unverified), SCHEDULED (happening later today) —
+  explained by the legend in the footer.
 
 ## How it was drawn
 
 The page is drawn by code (Python + PIL) from the day's reporting —
-Reuters, AP, AFP, ANI, BBC, Sky News, Yonhap, NBC, France 24, KCNA,
-Bangladesh Bank, The Business Standard, FT and Al Jazeera — with every
-illustration drawn originally for this edition. `main.ts` only copies the
-finished `entry.png` into the output folder, so the run is deterministic
-and needs no network.
+Reuters, AP, AFP, ANI, BBC, Sky News, Yonhap, NBC, KCNA, ONS, NWS
+and FlightAware — with every illustration drawn originally for this
+edition. `main.ts` only copies the finished `entry.png` into the
+output folder, so the run is deterministic and needs no network.
 
 ## Running it
 

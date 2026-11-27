@@ -1,10 +1,17 @@
-# News data behind the 26 November 2026 front page (v2 refresh).
-# Every item below happened, or was first reported, on Thursday 26 November
-# 2026. Items from earlier days live in DATE_CHECK_BOX, never in the lists.
-# Versus the v1 draft: Kyiv is framed as first reported on Thursday, the EU
-# lead carries the day-one deadlock, the Madrid item is the confirmed 22:00
-# CET debate, the Baghdad item is the delivered verdict, two secondary items
-# were swapped for primary-source ones, and five late-day items were added.
+# News data behind the 26 November 2026 front page (v3).
+# Every story below happened, or was first reported, on Thursday
+# 26 November 2026. Anything dated earlier lives only in
+# DATE_CHECK_ITEMS, never in the story lists.
+#
+# What v3 changes against v2: the Macy's nor'easter becomes the lead
+# (the market rebound leaves the top three); Kyiv and the EU summit
+# stay as leads with upgraded badges; Bangkok, Geneva chess and the
+# Kuwait strike join the grid; Dhaka, Kushner and Eisenkot leave it;
+# the ALSO list drops market repeats, duplicates and unverified items
+# and gains six newly verified stories; the Houthi count is fixed to
+# two missiles over Riyadh, the NFL count to three games, and the
+# nor'easter gusts to 60 mph; the numbers strip loses the Cairo 31
+# (a 25 November toll) and the date check becomes a two-column audit.
 
 # region -> paint colour used for its chips and kickers
 REGION_PAINT = {
@@ -17,7 +24,7 @@ REGION_PAINT = {
     "SOUTH ASIA": "#ad1457",
     "EAST & SE ASIA": "#c62828",
     "OCEANIA": "#006064",
-    "GLOBAL": "#455a64",  # catch-all region
+    "GLOBAL": "#455a64",
 }
 
 # badge -> (text shown, background, text colour)
@@ -31,23 +38,46 @@ BADGE_STYLE = {
     "OFFICIAL": (
         "OFFICIAL", "#1b5e20", "#ffffff"
     ),
+    "CONFIRMED": (
+        "CONFIRMED", "#00695c", "#ffffff"
+    ),
+    "SCHEDULED": (
+        "SCHEDULED", "#455a64", "#ffffff"
+    ),
 }
 
 TOP_STORIES = [
     {
-        "scene": "strike", "badge": "REPORTED", "source": "Reuters",
-        "n": 1, "place": "KYIV",
-        "region": "EUROPE", "field": "WAR",
+        "scene": "storm", "badge": "CONFIRMED", "source": "Reuters / AP / NWS",
+        "n": 1, "place": "NEW YORK",
+        "region": "N. AMERICA", "field": "WEATHER",
         "headline": (
-            "Russia hits Kyiv with ballistic "
-            "missiles; seven hurt"
+            "Storm pushes Macy's parade to Saturday; "
+            "first weather delay in a century"
         ),
         "body": (
-            "Overnight strikes, first reported on Thursday, hit a shopping centre "
-            "and two buildings and set a big fire on the Left Bank. Ukraine's air "
-            "force counted 113 drones, 76 of them jet-powered, and said it downed "
-            "or suppressed 87. Russia's defence ministry said it hit drone sites "
-            "in the city."
+            "A nor'easter lashed New York with heavy rain and gusts near 60 mph "
+            "on Thanksgiving Day. The 100th Macy's parade, never before postponed "
+            "for weather, now marches Saturday at 8:30 a.m. ET. NBC filled "
+            "Thursday's slot with a rerun of last year's parade."
+        ),
+        "why": (
+            "A century-old rite gives way to the weather."
+        ),
+    },
+    {
+        "scene": "strike", "badge": "CONFIRMED", "source": "Reuters",
+        "n": 2, "place": "KYIV",
+        "region": "EUROPE", "field": "WAR",
+        "headline": (
+            "Russian missiles hit Kyiv overnight; "
+            "seven people hurt"
+        ),
+        "body": (
+            "Strikes first reported on Thursday hit a shopping centre and two "
+            "buildings and set a large fire on the Left Bank. Ukraine's air "
+            "force said it shot down or jammed 87 of 113 drones, 76 of them "
+            "jet-powered. Moscow said it struck drone sites in the city."
         ),
         "why": (
             "The heaviest attack on the capital "
@@ -55,42 +85,23 @@ TOP_STORIES = [
         ),
     },
     {
-        "scene": "summit", "badge": "REPORTED", "source": "Reuters / AP",
-        "n": 2, "place": "BRUSSELS",
+        "scene": "summit", "badge": "OFFICIAL", "source": "Reuters / AP",
+        "n": 3, "place": "BRUSSELS",
         "region": "EUROPE", "field": "DIPLOMACY",
         "headline": (
-            "EU leaders deadlocked over €1.6tn budget, "
-            "€45bn Ukraine loan"
+            "EU leaders split on €1.6tn budget "
+            "and €45bn Ukraine loan"
         ),
         "body": (
-            "At a two-day summit, leaders seek a deal on the €1.582 trillion "
-            "2028–2034 budget and a €45 billion loan for Ukraine, repaid from "
-            "Russian reparations. No deal on day one: Slovakia, the Czech Republic, "
-            "Hungary and Bulgaria object to joining the loan; talks run into Friday, "
-            "a deal sought by 17–18 December."
+            "At a two-day summit, leaders are trying to agree a €1.582 trillion "
+            "budget for 2028–2034 and a €45 billion loan for Ukraine, to be "
+            "repaid from Russian reparations. Day one ended with no deal: "
+            "Slovakia, the Czech Republic, Hungary and Bulgaria resist joining "
+            "the loan; talks continue into Friday."
         ),
         "why": (
-            "The summit decides if the EU can fund "
-            "Kyiv for two years."
-        ),
-    },
-    {
-        "scene": "rebound", "badge": "REPORTED", "source": "AP / Yonhap",
-        "n": 3, "place": "SEOUL",
-        "region": "EAST & SE ASIA", "field": "MARKETS",
-        "headline": (
-            "Asian stocks rebound as Korea hikes "
-            "rates to 3.25%"
-        ),
-        "body": (
-            "The Bank of Korea raised its rate from 3.00% to 3.25% and lifted "
-            "growth forecasts to 3.9% for 2026 and 4.1% for 2027. The Kospi rose "
-            "0.3% to 4,711.21 after Wednesday's 6.2% fall; the Nikkei gained 0.9% "
-            "to 57,499.16, the Taiex 2.5% and the Hang Seng 1.2%."
-        ),
-        "why": (
-            "Asia steadies after its worst day "
-            "of the year."
+            "The summit decides whether the EU can "
+            "fund Kyiv for two years."
         ),
     },
 ]
@@ -101,12 +112,12 @@ GRID_STORIES = [
         "n": 4, "place": "GAZA CITY",
         "region": "MIDDLE EAST", "field": "WAR",
         "headline": (
-            "Israeli strikes kill nine in Gaza, "
-            "Hamas minister dead"
+            "Nine killed in Gaza strikes; "
+            "senior Hamas figure dead"
         ),
         "body": (
-            "Abu Nada and his wife die in Deir al-Balah; "
-            "third night of strikes."
+            "Abu Nada and his wife died in Deir al-Balah "
+            "on the third night of strikes."
         ),
     },
     {
@@ -114,12 +125,12 @@ GRID_STORIES = [
         "n": 5, "place": "PYONGYANG",
         "region": "EAST & SE ASIA", "field": "SECURITY",
         "headline": (
-            "Kim calls tactical nukes "
-            "'important and urgent'"
+            "Kim orders faster build-up of "
+            "tactical nuclear arms"
         ),
         "body": (
-            "Kim orders more nuclear material and the "
-            "spread of tactical arms."
+            "Kim calls for more nuclear material and "
+            "a wider spread of tactical weapons."
         ),
     },
     {
@@ -127,12 +138,12 @@ GRID_STORIES = [
         "n": 6, "place": "LONDON",
         "region": "EUROPE", "field": "SECURITY",
         "headline": (
-            "UK writes to 100,000 reservists, "
-            "first since Cold War"
+            "Britain writes to 100,000 reservists "
+            "for first time since Cold War"
         ),
         "body": (
-            "Letters ask reservists to update details; "
-            "not a mobilisation order."
+            "The letters ask reservists to update their "
+            "details; this is not a mobilisation order."
         ),
     },
     {
@@ -140,34 +151,21 @@ GRID_STORIES = [
         "n": 7, "place": "NEW DELHI",
         "region": "SOUTH ASIA", "field": "TRADE",
         "headline": (
-            "India rejects US tariff charge; "
-            "17% if deal, 25% if not"
+            "India says US tariff is 17% with a deal, "
+            "25% without"
         ),
         "body": (
-            "New Delhi says the rate is 17% with a deal "
-            "and 25% without one."
-        ),
-    },
-    {
-        "scene": "pact", "badge": "REPORTED", "source": "Reuters",
-        "n": 8, "place": "JERUSALEM",
-        "region": "MIDDLE EAST", "field": "POLITICS",
-        "headline": (
-            "Eisenkot resumes talks with the left "
-            "after a row"
-        ),
-        "body": (
-            "His bloc holds 48 seats; Lieberman sees a "
-            "government by next week."
+            "New Delhi says the rate is 17% if a trade "
+            "deal is struck and 25% if talks fail."
         ),
     },
     {
         "scene": "memorial", "badge": "REPORTED", "source": "ANI",
-        "n": 9, "place": "MUMBAI",
+        "n": 8, "place": "MUMBAI",
         "region": "SOUTH ASIA", "field": "SECURITY",
         "headline": (
-            "Mumbai honours 166 dead on 18th "
-            "anniversary of 26/11"
+            "Mumbai marks 18 years since 26/11 attacks; "
+            "166 remembered"
         ),
         "body": (
             "Ceremonies at the Gateway of India; US envoy "
@@ -175,55 +173,68 @@ GRID_STORIES = [
         ),
     },
     {
-        "scene": "debate", "badge": "REPORTED", "source": "Reuters",
-        "n": 10, "place": "MADRID",
+        "scene": "debate", "badge": "SCHEDULED", "source": "Reuters",
+        "n": 9, "place": "MADRID",
         "region": "EUROPE", "field": "POLITICS",
         "headline": (
-            "Four leaders debate tonight; polls put "
-            "the right ahead"
+            "Four leaders meet in TV debate tonight; "
+            "right leads polls"
         ),
         "body": (
-            "Sánchez, Feijóo, Abascal and Colau face off at 22:00 CET in Madrid; "
-            "the last big test before Sunday's vote."
-        ),
-    },
-    {
-        "scene": "speech", "badge": "REPORTED", "source": "Reuters",
-        "n": 11, "place": "WASHINGTON",
-        "region": "N. AMERICA", "field": "DIPLOMACY",
-        "headline": (
-            "Kushner warns of a 'downward spiral' "
-            "in the Ukraine war"
-        ),
-        "body": (
-            "US envoy blames stalled talks on an alleged "
-            "attack on Putin's home."
+            "Sánchez, Feijóo, Abascal and Colau face off "
+            "at 22:00 CET in Madrid."
         ),
     },
     {
         "scene": "scales", "badge": "REPORTED", "source": "Reuters / AP",
-        "n": 12, "place": "NAYPYIDAW",
+        "n": 10, "place": "NAYPYIDAW",
         "region": "EAST & SE ASIA", "field": "JUSTICE",
         "headline": (
-            "Myanmar rejects ICJ orders on the "
-            "Rohingya genocide"
+            "Myanmar says it will not follow ICJ "
+            "orders on Rohingya"
         ),
         "body": (
             "Min Aung Hlaing says Myanmar 'will not comply' "
-            "with ICJ orders."
+            "with the court's orders."
         ),
     },
     {
-        "scene": "bank", "badge": "REPORTED", "source": "Bangladesh Bank",
-        "n": 13, "place": "DHAKA",
-        "region": "SOUTH ASIA", "field": "ECONOMY",
+        "scene": "refinery", "badge": "REPORTED", "source": "BBC / AP",
+        "n": 11, "place": "BANGKOK",
+        "region": "EAST & SE ASIA", "field": "ENERGY",
         "headline": (
-            "Attacks damage 104 Grameen Bank offices; "
-            "29 shut"
+            "Blast at Bangkok refinery hurts seven, "
+            "four critical"
         ),
         "body": (
-            "Attacks since 10 Nov hit 104 offices; "
-            "four people killed."
+            "Fire out in under an hour; output halted at "
+            "the 120,000-barrel-a-day plant."
+        ),
+    },
+    {
+        "scene": "chess", "badge": "REPORTED", "source": "Reuters",
+        "n": 12, "place": "GENEVA",
+        "region": "EUROPE", "field": "SPORT",
+        "headline": (
+            "Gukesh and Sindarov draw Game 3; title "
+            "match level at 1.5–1.5"
+        ),
+        "body": (
+            "Level after a 60-move draw in the Berlin "
+            "Defence. Game 4 is on Saturday."
+        ),
+    },
+    {
+        "scene": "drone", "badge": "CLAIM", "source": "Reuters / BBC",
+        "n": 13, "place": "KUWAIT CITY",
+        "region": "MIDDLE EAST", "field": "WAR",
+        "headline": (
+            "Two Italians killed in Kuwait strike "
+            "Italy blames on Iran"
+        ),
+        "body": (
+            "Two Rheinmetall technicians died at an air-defence "
+            "site; Tehran denies it."
         ),
     },
 ]
@@ -234,26 +245,26 @@ ALSO_STORIES = [
     (
         14, "ODESA",
         "EUROPE", "WAR", "REPORTED",
-        "Russia hits two grain ships off Odesa",
-        "Two bulk carriers with more than 100,000 tonnes of grain were attacked overnight, the PM says.",
+        "Two grain ships hit off Odesa overnight",
+        "Two bulk carriers with more than 100,000 tonnes of grain came under attack, the prime minister says.",
     ),
     (
         15, "RIYADH",
         "MIDDLE EAST", "WAR", "REPORTED",
-        "Coalition stops three Houthi missiles",
-        "One was aimed at Riyadh, the Saudi-led coalition says.",
+        "Coalition downs two missiles aimed at Riyadh",
+        "Two ballistic missiles bound for the capital were destroyed early on Thursday; a cruise missile aimed west was stopped late on Wednesday.",
     ),
     (
         16, "CARTAGENA",
         "LATIN AMERICA", "JUSTICE", "REPORTED",
         "Petro confronts arrested hostage-takers",
-        "Colombia's president meets the men held over the supermarket siege; 76 hostages freed.",
+        "Colombia's president meets the men held over the supermarket siege; 76 hostages were freed.",
     ),
     (
         17, "BAGHDAD",
         "MIDDLE EAST", "JUSTICE", "REPORTED",
-        "Iraq jails 8 French IS members for life",
-        "Eight get life terms, two get 15 years; verdicts for 10 more are postponed.",
+        "Iraq jails eight French IS members for life",
+        "Eight receive life terms and two get 15 years; verdicts for ten more are postponed.",
     ),
     (
         18, "SANTA CLARA",
@@ -264,8 +275,8 @@ ALSO_STORIES = [
     (
         19, "NEW YORK",
         "N. AMERICA", "CULTURE", "REPORTED",
-        "Thanksgiving: five NFL games, Wall St shut",
-        "Five games are scheduled while US markets close for the holiday.",
+        "Thanksgiving: three NFL games, Wall St shut",
+        "Bears–Lions, Eagles–Cowboys and Chiefs–Bills play while US markets close for the holiday.",
     ),
     (
         20, "LONDON",
@@ -292,142 +303,88 @@ ALSO_STORIES = [
         "An officer was hurt by an improvised explosive device.",
     ),
     (
-        24, "ROHTAK",
-        "SOUTH ASIA", "JUSTICE", "REPORTED",
-        "Four killed in gang attack at Rohtak eatery",
-        "Gunmen opened fire at the Milan Dhaba in Haryana.",
-    ),
-    (
-        25, "KYIV",
+        24, "KYIV",
         "EUROPE", "WAR", "REPORTED",
         "Russia, Ukraine swap bodies of fallen troops",
         "The exchange took place on Thursday, officials say.",
     ),
     (
-        26, "KYIV",
+        25, "KYIV",
         "EUROPE", "DIPLOMACY", "REPORTED",
         "Kyiv seeks talks with Europe before Christmas",
         "Ukraine hopes negotiations with European participation can happen by Christmas.",
     ),
     (
-        27, "WARSAW",
-        "EUROPE", "SECURITY", "REPORTED",
-        "Student, 15, held over planned school attack",
-        "Polish police detained the teenager, prosecutors say.",
-    ),
-    (
-        28, "OSLO",
-        "EUROPE", "CULTURE", "REPORTED",
-        "Royal's son starts job while under house arrest",
-        "The son of Norway's crown princess began a job, his lawyer says.",
-    ),
-    (
-        29, "KUWAIT",
-        "MIDDLE EAST", "WAR", "REPORTED",
-        "Iranian drone strike kills two Italians in Kuwait",
-        "Two Rheinmetall technicians die at an air-defence site; Iran denies responsibility.",
-    ),
-    (
-        30, "ITURI",
+        26, "ITURI",
         "SUB-SAHARAN AFRICA", "HEALTH", "REPORTED",
         "Congo Ebola outbreak tops 12,000 cases",
         "Nearly half of the 12,021 confirmed cases have died, government data show.",
     ),
     (
-        31, "SEOUL",
-        "EAST & SE ASIA", "ECONOMY", "REPORTED",
-        "Bank of Korea lifts growth forecast to 3.9%",
-        "Growth of 3.9% is forecast for 2026 and 4.1% for 2027.",
-    ),
-    (
-        32, "TOKYO",
-        "EAST & SE ASIA", "MARKETS", "REPORTED",
-        "Nikkei up 0.9% to 57,499; SoftBank +7.3%",
-        "Kioxia gained 12.6% as Japanese stocks rebounded.",
-    ),
-    (
-        33, "TAIPEI",
-        "EAST & SE ASIA", "MARKETS", "REPORTED",
-        "Taiex jumps 2.5% as chip stocks rebound",
-        "Taiwan's benchmark rose after Wednesday's sell-off.",
-    ),
-    (
-        34, "HONG KONG",
-        "EAST & SE ASIA", "MARKETS", "REPORTED",
-        "Hang Seng up 1.2% to 22,227",
-        "Hong Kong stocks rose with the regional rebound.",
-    ),
-    (
-        35, "WASHINGTON",
-        "N. AMERICA", "POLITICS", "REPORTED",
-        "Rep. Grace Meng criticises the tariff plan",
-        "The Democratic congresswoman attacked the US tariff plan.",
-    ),
-    (
-        36, "WASHINGTON",
-        "N. AMERICA", "TRADE", "REPORTED",
-        "Minister: India secured 17% tariff rate",
-        "A junior minister says the 17% rate has been secured, ANI reports.",
-    ),
-    (
-        37, "BRUSSELS",
-        "EUROPE", "DIPLOMACY", "REPORTED",
-        "Merz: 'Europe needs solid finances'",
-        "Germany's chancellor speaks as leaders debate the budget.",
-    ),
-    (
-        38, "JERUSALEM",
-        "MIDDLE EAST", "POLITICS", "REPORTED",
-        "Lieberman: government by next week",
-        "Avigdor Lieberman says a Jewish-majority government can be formed.",
-    ),
-    (
-        39, "MUMBAI",
+        27, "MUMBAI",
         "SOUTH ASIA", "JUSTICE", "REPORTED",
         "Court proclamation against Hafiz Saeed, Lakhvi",
         "A Mumbai court acts in the 26/11 case against the Lashkar leaders.",
     ),
     (
-        40, "MUMBAI",
-        "SOUTH ASIA", "DIPLOMACY", "REPORTED",
-        "US envoy honours 166 dead, six Americans",
-        "US Ambassador Sergio Gor pays tribute to the 2008 attack victims.",
-    ),
-    (
-        41, "GAZA CITY",
-        "MIDDLE EAST", "WAR", "REPORTED",
-        "Hamas confirms Abu Nada death",
-        "He is the third senior Hamas official killed since Tuesday.",
-    ),
-    (
-        42, "CAIRO",
+        28, "CAIRO",
         "N. AFRICA", "JUSTICE", "REPORTED",
         "Egypt detains driver over tanker fire that killed 31",
         "A car driver is held after the Ring Road blaze charred 27 vehicles.",
     ),
     (
-        43, "NEW YORK",
-        "N. AMERICA", "WEATHER", "REPORTED",
-        "Nor'easter slams Northeast on Thanksgiving",
-        "NY and NJ declare emergencies; gusts to 70 mph; NBC airs the 2025 parade rerun.",
-    ),
-    (
-        44, "BEIJING",
+        29, "BEIJING",
         "EAST & SE ASIA", "TRADE", "REPORTED",
         "China, Japan, Brazil hit back at US tariff plan",
         "Beijing calls it 'political manipulation'; Brazil says it 'will not yield'.",
     ),
     (
-        45, "WASHINGTON",
+        30, "WASHINGTON",
         "N. AMERICA", "DEFENCE", "REPORTED",
         "US approves $621.9m F-16 upkeep for Ukraine",
         "The package is funded by European countries, Reuters reports.",
     ),
     (
-        46, "GAZA CITY",
+        31, "GAZA CITY",
         "MIDDLE EAST", "WAR", "REPORTED",
         "Israel threatens to displace 1m in Gaza",
         "Defence minister warns of forced displacement if Hamas will not disarm.",
+    ),
+    (
+        32, "HONG KONG",
+        "EAST & SE ASIA", "MEMORIAL", "REPORTED",
+        "Tai Po marks a year since fire that killed 168",
+        "Mourners lay flowers in Kwong Fuk Park; no official memorial was held.",
+    ),
+    (
+        33, "SEOUL",
+        "EAST & SE ASIA", "JUSTICE", "OFFICIAL",
+        "Top court upholds Yoon acquittal on perjury charge",
+        "The Supreme Court rejects the special counsel's appeal over testimony in the Han Duck-soo trial.",
+    ),
+    (
+        34, "LONDON",
+        "EUROPE", "MIGRATION", "OFFICIAL",
+        "UK net migration falls to 77,000, lowest since 1997",
+        "ONS: down from 204,000 a year earlier; the lowest outside the pandemic since 1997.",
+    ),
+    (
+        35, "SYDNEY",
+        "OCEANIA", "LABOUR", "REPORTED",
+        "Virgin Australia staff strike at four airports",
+        "Ground staff walk out twice at Sydney, Melbourne, Brisbane and Adelaide in a pay dispute.",
+    ),
+    (
+        36, "NEW YORK",
+        "N. AMERICA", "TRANSPORT", "REPORTED",
+        "Storm cancels 844 US flights on Thanksgiving",
+        "FlightAware counts 844 cancellations and 596 delays as the nor'easter disrupts holiday travel.",
+    ),
+    (
+        37, "GHUBEISH",
+        "SUB-SAHARAN AFRICA", "WAR", "REPORTED",
+        "Drone strike kills 11 in Sudan's Kordofan",
+        "A truck carrying passengers is hit near Ghubeish; the RSF blames the army.",
     ),
 ]
 
@@ -453,8 +410,8 @@ DAY_NUMBERS = [
         "UK reservists contacted",
     ),
     (
-        "31",
-        "killed in Cairo tanker fire",
+        "60 mph",
+        "nor'easter gusts, New York",
     ),
     (
         "12,000",
@@ -462,7 +419,7 @@ DAY_NUMBERS = [
     ),
     (
         "17%",
-        "India tariff if deal, 25% if not",
+        "India tariff if deal",
     ),
 ]
 
@@ -480,16 +437,20 @@ DAY_TIMELINE = [
         "Kyiv: 87 of 113 drones downed",
     ),
     (
+        "07:45",
+        "Bangkok: refinery blast",
+    ),
+    (
         "09:22",
         "UK: 100,000 letters",
     ),
     (
-        "11:49",
-        "Cairo: driver detained",
+        "11:00",
+        "Kuwait: two Italians killed",
     ),
     (
-        "13:30",
-        "NBC airs 2025 parade rerun",
+        "11:49",
+        "Cairo: driver detained",
     ),
     (
         "14:00",
@@ -500,50 +461,45 @@ DAY_TIMELINE = [
         "Iraq: 8 French jailed for life",
     ),
     (
-        "15:24",
-        "Kuwait: two Italians killed",
-    ),
-    (
         "21:00",
         "Spain: four-way debate",
     ),
 ]
 
-# the box that names earlier news on purpose, so the reader can tell what
-# was left out and why; joined from pieces, one fact per piece
-DATE_CHECK_BOX = " ".join(
-    [
-        "DATE CHECK — LEFT OUT AS EARLIER NEWS:",
-        "US tariff plan announced (Wed 25) ·",
-        "Shenzhou-24 docks at Tiangong (Wed 25) ·",
-        "Kospi −6.2% (Wed 25) ·",
-        "Macy's parade postponed to Sat (Wed 25) ·",
-        "Cairo tanker crash kills 31 (Wed 25) ·",
-        "Australia–Solomon Islands treaty (Wed 25) ·",
-        "Trump–Xi–Putin trilateral (19 Nov) ·",
-        "Iran: two tankers hit mines in Hormuz (Wed 25) ·",
-        "Houthi strikes on Jizan, Jeddah ports (Wed 25).",
-    ]
-)
+# the date check, as an audit list: one earlier story per line, each
+# marked with the day it actually belongs to. Twelve items, two columns
+# of six, so the reader can see at a glance what was left out and why.
+DATE_CHECK_ITEMS = [
+    "US tariff plan announced — Wed 25",
+    "Shenzhou-24 docks at Tiangong — Wed 25",
+    "Kospi −6.2% — Wed 25",
+    "Macy's parade postponed, announced — Wed 25",
+    "Cairo tanker crash kills 31 — Wed 25",
+    "US Q3 GDP revised to 4.3% — Wed 25",
+    "Bangladesh garment wage +36% — Wed 25",
+    "FedEx jet overruns Miami runway — Wed 25",
+    "SpaceX cleared for 1m satellites — Wed 25",
+    "Ukraine says five jets hit at Savasleyka — Wed 25",
+    "Iran: two tankers hit mines in Hormuz — Wed 25",
+    "Houthi strikes on Jizan, Jeddah ports — Wed 25",
+]
 
-# map pins: story number -> (fraction across the map, fraction down the map)
-# Positions are nudged a little from true geography so neighbouring pins do
-# not sit on top of each other.
-MAP_PINS = {
-    1: (0.54, 0.22),
-    2: (0.49, 0.17),
-    3: (0.85, 0.31),
-    4: (0.575, 0.30),
-    5: (0.89, 0.21),
-    6: (0.44, 0.11),
-    7: (0.715, 0.41),
-    8: (0.625, 0.36),
-    9: (0.70, 0.51),
-    10: (0.45, 0.25),
-    11: (0.22, 0.30),
-    12: (0.825, 0.52),
-    13: (0.775, 0.465),  # Dhaka
-    17: (0.60, 0.31),
-    42: (0.55, 0.335),
-    43: (0.21, 0.27),
+# map pins: story number -> (longitude, latitude, nudge_x, nudge_y).
+# The renderer projects lon/lat onto the map; the nudges only separate
+# pins that would otherwise sit on top of each other (London, Brussels,
+# Geneva; Delhi, Mumbai; Gaza, Kuwait; Naypyidaw, Bangkok).
+MAP_PLACES = {
+    1: (-74.0, 40.7, 0, 0),       # New York
+    2: (30.5, 50.4, 4, -4),       # Kyiv
+    3: (4.35, 50.85, -2, -6),     # Brussels
+    4: (34.47, 31.5, -14, 12),    # Gaza City
+    5: (125.75, 39.03, 0, 0),     # Pyongyang
+    6: (-0.12, 51.5, -18, -14),   # London
+    7: (77.2, 28.6, 6, -6),       # New Delhi
+    8: (72.88, 19.08, 0, 8),      # Mumbai
+    9: (-3.7, 40.42, -12, 8),     # Madrid
+    10: (96.17, 19.75, 0, 0),     # Naypyidaw
+    11: (100.5, 13.75, 8, 8),     # Bangkok
+    12: (6.14, 46.2, 14, 8),      # Geneva
+    13: (47.98, 29.38, 10, 4),    # Kuwait City
 }
